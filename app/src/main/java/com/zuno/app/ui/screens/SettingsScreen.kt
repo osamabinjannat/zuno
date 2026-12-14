@@ -1,7 +1,6 @@
 package com.zuno.app.ui.screens
 
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.SystemUpdate
 import com.zuno.app.ui.components.Mascot
 import com.zuno.app.ui.components.Mood
@@ -155,11 +154,6 @@ fun SettingsScreen() {
                         modifier = Modifier.weight(1f),
                     )
                 }
-            }
-
-            ZCard {
-                SectionHead(Icons.Rounded.AccountCircle, "Instagram account")
-                InstagramCardContent()
             }
 
             ZCard {

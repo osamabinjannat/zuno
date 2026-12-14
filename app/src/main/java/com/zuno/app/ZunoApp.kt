@@ -7,7 +7,6 @@ import coil.ImageLoaderFactory
 import coil.decode.VideoFrameDecoder
 import com.zuno.app.data.Downloader
 import com.zuno.app.data.Extractor
-import com.zuno.app.data.InstagramAccount
 import com.zuno.app.data.Updater
 import com.zuno.app.data.HistoryStore
 import com.zuno.app.data.MediaSaver
@@ -16,6 +15,7 @@ import com.zuno.app.data.SettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
@@ -48,11 +48,23 @@ class AppContainer(context: Context) {
         .build()
     val settings = SettingsStore(context)
     val history = HistoryStore(context, appScope)
-    val instagram = InstagramAccount(context, http)
-    val extractor = Extractor(http, settings, cookies, instagram)
+    val extractor = Extractor(http, settings, cookies)
     val updater = Updater(context, http, appScope)
     val saver = MediaSaver(context)
     val downloader = Downloader(http, saver, history, appScope, context.cacheDir) { DownloadService.start(context) }
+
+    init {
+        // 1.1.0 had an Instagram sign-in that was removed in 1.1.1. Delete anything it may have stored.
+        appScope.launch(Dispatchers.IO) {
+            runCatching { context.deleteSharedPreferences("ig_session") }
+            runCatching {
+                java.security.KeyStore.getInstance("AndroidKeyStore").apply {
+                    load(null)
+                    if (containsAlias("zuno_ig_session")) deleteEntry("zuno_ig_session")
+                }
+            }
+        }
+    }
 }
 
 val Context.container: AppContainer get() = (applicationContext as ZunoApp).container
