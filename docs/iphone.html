@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZUNO for iPhone · Save photos and videos from the Share menu</title>
+<meta name="description" content="ZUNO for iPhone is a free Apple Shortcut: tap Share, then Save with ZUNO, and photos and videos from Bluesky, X and Pinterest go straight to your Photos.">
+<meta property="og:title" content="ZUNO for iPhone">
+<meta property="og:description" content="Share → Save with ZUNO. Photos and videos from Bluesky, X and Pinterest, straight to your Photos. Free, no app to install.">
+<meta property="og:image" content="https://osamabinjannat.github.io/zuno/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/favicon.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="assets/favicon.png">
+<style>
+  :root {
+    --bg: #0A0A0F; --surface: #13131B; --high: #1B1B26; --outline: #262633;
+    --text: #F4F4F8; --dim: #9A9AAE; --faint: #6A6A80;
+    --violet: #7C5CFF; --pink: #FF4D8D; --amber: #FFB547; --mint: #3DDC97; --blue: #4DA3FF;
+    --brand: linear-gradient(100deg, var(--violet), var(--pink) 55%, var(--amber));
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); overflow-x: hidden;
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+  body::before { content: ""; position: fixed; inset: -20% -10% auto; height: 80vh; pointer-events: none; z-index: -1;
+    background: radial-gradient(40% 50% at 20% 30%, #7C5CFF33, transparent 70%), radial-gradient(35% 45% at 80% 20%, #FF4D8D26, transparent 70%); }
+  a { color: inherit; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 24px; }
+  .grad { background: var(--brand); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  nav { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(14px); background: #0A0A0FCC; border-bottom: 1px solid var(--outline); }
+  nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 800; letter-spacing: 3px; font-size: 18px; }
+  .brand img { width: 34px; height: 34px; }
+  nav .links { display: flex; gap: 22px; align-items: center; font-size: 15px; }
+  nav .links a { text-decoration: none; color: var(--dim); }
+  nav .links a:hover { color: var(--text); }
+  .btn { display: inline-flex; align-items: center; gap: 10px; padding: 15px 26px; border-radius: 18px; font-weight: 700; text-decoration: none; border: 0; cursor: pointer; font-size: 16px; }
+  .btn.primary { background: var(--brand); color: #fff; box-shadow: 0 10px 40px #FF4D8D40; }
+  .btn.ghost { background: var(--surface); border: 1px solid var(--outline); color: var(--text); }
+  .btn.off { background: var(--high); color: var(--dim); border: 1px dashed var(--outline); cursor: default; box-shadow: none; }
+  header { padding: 72px 0 40px; text-align: center; }
+  .kicker { color: var(--pink); font-weight: 700; letter-spacing: 2px; text-transform: uppercase; font-size: 13px; margin: 0 0 12px; }
+  h1 { font-size: clamp(38px, 7vw, 64px); line-height: 1.05; margin: 0 0 18px; letter-spacing: -1.5px; }
+  h2 { font-size: clamp(28px, 4.5vw, 40px); margin: 0 0 10px; letter-spacing: -.8px; line-height: 1.15; }
+  h3 { margin: 0 0 6px; font-size: 19px; }
+  .lead { color: var(--dim); font-size: 19px; max-width: 620px; margin: 0 auto 28px; }
+  .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .cta-note { color: var(--faint); font-size: 14px; margin-top: 12px; }
+  section { padding: 56px 0; }
+  .sub { color: var(--dim); margin: 0 0 26px; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .card { background: var(--surface); border: 1px solid var(--outline); border-radius: 22px; padding: 22px; }
+  .num { width: 32px; height: 32px; border-radius: 10px; background: var(--brand); display: grid; place-items: center; font-weight: 800; margin-bottom: 12px; }
+  .card p { color: var(--dim); margin: 0; font-size: 15px; }
+  table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--outline); border-radius: 20px; overflow: hidden; font-size: 15px; }
+  th, td { padding: 14px 16px; text-align: left; border-bottom: 1px solid var(--outline); }
+  th { color: var(--faint); font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; background: var(--high); }
+  tr:last-child td { border-bottom: 0; }
+  td.p { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+  td.p img { width: 24px; height: 24px; }
+  .yes { color: var(--mint); font-weight: 700; } .no { color: var(--faint); font-weight: 700; }
+  .note { margin-top: 16px; padding: 14px 18px; border-radius: 14px; border: 1px dashed var(--outline); color: var(--dim); font-size: 14px; }
+  /* Build guide */
+  .part { margin-top: 34px; }
+  .part h3 { display: flex; align-items: center; gap: 10px; font-size: 21px; }
+  .part h3 .num { margin: 0; width: 30px; height: 30px; font-size: 15px; }
+  .part > p { color: var(--dim); margin: 6px 0 14px; }
+  ol.how { color: var(--dim); padding-left: 22px; margin: 0 0 14px; }
+  ol.how li { margin: 4px 0; }
+  ol.how b { color: var(--text); }
+  .flow { background: #1C1C24; border: 1px solid var(--outline); border-radius: 22px; padding: 16px; display: grid; gap: 8px; }
+  .act { position: relative; display: flex; align-items: flex-start; gap: 12px; background: #2A2A35; border-radius: 14px; padding: 11px 14px; font-size: 15px; line-height: 1.5; }
+  .act .n { position: absolute; left: -10px; top: -8px; font-size: 11px; font-weight: 800; color: var(--faint); background: #1C1C24; border-radius: 8px; padding: 0 5px; }
+  .act .ic { flex: none; width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; font-size: 14px; color: #fff; margin-top: 1px; }
+  .act .find { display: block; font-size: 12px; color: var(--faint); margin-top: 2px; }
+  .in1 { margin-left: 26px; } .in2 { margin-left: 52px; }
+  .web .ic { background: #34AADC; } .scr .ic { background: #8E8E93; } .var .ic { background: #FF9500; }
+  .txt .ic { background: #FFCC00; color: #222; } .pho .ic { background: #FF2D55; } .ctl .ic { background: #5E5CE6; }
+  .tok { display: inline-block; background: #0A84FF26; color: var(--blue); border-radius: 7px; padding: 0 7px; font-weight: 600; white-space: nowrap; }
+  .lit { display: inline-flex; align-items: center; gap: 6px; background: #0A0A0F; border: 1px solid var(--outline); border-radius: 7px; padding: 0 4px 0 8px;
+    font: 13px/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #FFD479; word-break: break-all; }
+  .lit button { flex: none; background: var(--high); color: var(--dim); border: 1px solid var(--outline); border-radius: 6px; font-size: 11px; padding: 0 6px; cursor: pointer; }
+  .lit button.ok { color: var(--mint); }
+  .tip { margin-top: 12px; padding: 12px 16px; border-radius: 14px; background: #7C5CFF14; border: 1px solid #7C5CFF40; color: var(--dim); font-size: 14px; }
+  .tip b { color: var(--text); }
+  details { background: var(--surface); border: 1px solid var(--outline); border-radius: 16px; padding: 14px 18px; margin-top: 10px; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { color: var(--dim); margin: 10px 0 0; }
+  footer { border-top: 1px solid var(--outline); padding: 34px 0 50px; color: var(--faint); font-size: 14px; }
+  @media (max-width: 720px) {
+    .steps { grid-template-columns: 1fr; }
+    nav .links a:not(.keep) { display: none; }
+    .in1 { margin-left: 14px; } .in2 { margin-left: 28px; }
+    th:nth-child(3), td:nth-child(3) { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="./"><img src="assets/logo.svg" alt=""><b class="grad">ZUNO</b></a>
+    <div class="links">
+      <a href="#how">How it works</a>
+      <a href="#build">Build it</a>
+      <a class="keep" href="./">Android app</a>
+    </div>
+  </div>
+</nav>
+
+<header>
+  <div class="wrap">
+    <p class="kicker">ZUNO for iPhone</p>
+    <h1>Share. <span class="grad">Saved.</span></h1>
+    <p class="lead">A free Apple Shortcut. In X, Bluesky or Pinterest, tap <b>Share → Save with ZUNO</b>, and the photo or video lands in your Photos. Nothing to install from the App Store.</p>
+    <div class="cta" id="cta">
+      <span class="btn off" id="addBtn">Add to iPhone · coming soon</span>
+      <a class="btn ghost" href="#build">Have an iPhone? Build it in 15 minutes</a>
+    </div>
+    <p class="cta-note" id="ctaNote">The one-tap link appears here as soon as the first iPhone has built it.</p>
+  </div>
+</header>
+
+<section id="how">
+  <div class="wrap">
+    <p class="kicker">How it works</p>
+    <h2>Add it once. Use it from any app.</h2>
+    <p class="sub">It runs in Apple's own Shortcuts app, which every iPhone already has.</p>
+    <div class="steps">
+      <div class="card"><div class="num">1</div><h3>Add it</h3><p>Open the "Add to iPhone" link on your iPhone and tap <b>Add Shortcut</b>. It never expires.</p></div>
+      <div class="card"><div class="num">2</div><h3>Share a post</h3><p>In X, Bluesky or Pinterest, tap <b>Share</b>, then <b>Save with ZUNO</b>. You can also copy a link and run it from the Shortcuts app.</p></div>
+      <div class="card"><div class="num">3</div><h3>Find it in Photos</h3><p>Photos and videos are saved to your library. The first time, iPhone asks permission: tap <b>Allow</b>.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <p class="kicker">What it saves</p>
+    <h2>Simpler than the Android app</h2>
+    <p class="sub">It just saves the file: no preview, quality choice, history or mascot.</p>
+    <table>
+      <thead><tr><th>Platform</th><th>On iPhone</th><th>What you get</th></tr></thead>
+      <tbody>
+        <tr><td class="p"><img src="assets/icons/x.svg" alt="">X (Twitter)</td><td class="yes">Yes</td><td>Photos, videos and GIFs from public posts</td></tr>
+        <tr><td class="p"><img src="assets/icons/bluesky.svg" alt="">Bluesky</td><td class="yes">Yes</td><td>Full-size photos and original videos</td></tr>
+        <tr><td class="p"><img src="assets/icons/pinterest.svg" alt="">Pinterest</td><td class="yes">Yes</td><td>Photos (a video pin saves its cover image)</td></tr>
+        <tr><td class="p"><img src="assets/favicon.png" alt="">Direct links</td><td class="yes">Yes</td><td>Links ending in .jpg, .png, .gif, .mp4, .mov and similar</td></tr>
+        <tr><td class="p"><img src="assets/icons/instagram.svg" alt="">Instagram, Facebook</td><td class="no">Android only</td><td>These need the ZUNO Android app</td></tr>
+        <tr><td class="p"><img src="assets/icons/whatsapp.svg" alt="">WhatsApp Status</td><td class="no">No</td><td>iPhone doesn't let other apps read WhatsApp's files</td></tr>
+      </tbody>
+    </table>
+    <p class="note">For X, the shortcut uses <a href="https://github.com/FixTweet/FxTwitter">fxtwitter</a>, a free public service that reads public X posts. Bluesky links go to Bluesky's own public API. Nothing goes to ZUNO, which has no servers.</p>
+  </div>
+</section>
+
+<section id="build">
+  <div class="wrap">
+    <p class="kicker">For the first iPhone</p>
+    <h2>Build it in about 15 minutes</h2>
+    <p class="sub">Only one person ever needs to do this. When it works, share the link (step 8) and everyone else just taps "Add to iPhone".</p>
+
+    <div class="tip"><b>Easiest way:</b> open this page in Safari on the same iPhone. Every <span class="lit" style="font-size:12px">yellow text<button type="button" tabindex="-1">Copy</button></span> has a Copy button, so you can paste it into Shortcuts instead of typing. Blue labels like <span class="tok">Link</span> are variables you pick from the list above the keyboard, not text you type.</div>
+
+    <div class="part">
+      <h3><span class="num">1</span>Create the shortcut</h3>
+      <ol class="how">
+        <li>Open the <b>Shortcuts</b> app and tap <b>+</b> (top right).</li>
+        <li>Tap the name at the top, choose <b>Rename</b>, and type <b>Save with ZUNO</b>.</li>
+        <li>Tap the name again, choose <b>Details</b>, and turn on <b>Show in Share Sheet</b>. Tap <b>Done</b>.</li>
+        <li>A first block appears: <b>Receive … input from Share Sheet</b>. Tap the blue <b>Images and 18 more</b>, tap <b>Clear</b>, then select only <b>URLs</b> and <b>Text</b>.</li>
+        <li>In the same block, tap <b>Continue</b> (after "If there's no input") and choose <b>Get Clipboard</b>.</li>
+      </ol>
+      <div class="flow">
+        <div class="act ctl"><span class="ic">↪</span><div>Receive <span class="tok">URLs and Text</span> input from <span class="tok">Share Sheet</span><br>If there's no input: <span class="tok">Get Clipboard</span></div></div>
+      </div>
+    </div>
+
+    <div class="part">
+      <h3><span class="num">2</span>Pick out the link</h3>
+      <p>To add each block below, tap the search bar at the bottom ("Search for apps and actions"), type the grey name under the block, and tap it.</p>
+      <div class="flow">
+        <div class="act web"><span class="n">1</span><span class="ic">🔗</span><div>Get URLs from <span class="tok">Shortcut Input</span><span class="find">Get URLs from Input</span></div></div>
+        <div class="act scr"><span class="n">2</span><span class="ic">≡</span><div>Get <span class="tok">First Item</span> from <span class="tok">URLs</span><span class="find">Get Item from List</span></div></div>
+        <div class="act var"><span class="n">3</span><span class="ic">x</span><div>Set variable <span class="tok">Link</span> to <span class="tok">Item from List</span><span class="find">Set Variable · tap "Variable Name" and type Link</span></div></div>
+      </div>
+    </div>
+
+    <div class="part">
+      <h3><span class="num">3</span>Bluesky</h3>
+      <p>Add these under step 3. Adding an <b>If</b> also adds an <b>Otherwise</b> and an <b>End If</b>. Blocks shown indented go between "If" and "Otherwise": if one lands in the wrong place, press and drag it there.</p>
+      <div class="flow">
+        <div class="act scr"><span class="n">4</span><span class="ic">⑂</span><div>If <span class="tok">Link</span> contains <span class="lit">bsky.app<button>Copy</button></span><span class="find">If · tap "Condition", choose "contains"</span></div></div>
+        <div class="act txt in1"><span class="n">5</span><span class="ic">✎</span><div>Match <span class="lit">profile/([^/]+)/post/([A-Za-z0-9]+)<button>Copy</button></span> in <span class="tok">Link</span><span class="find">Match Text</span></div></div>
+        <div class="act txt in1"><span class="n">6</span><span class="ic">✎</span><div>Get group at index <span class="lit">1<button>Copy</button></span> in <span class="tok">Matches</span><span class="find">Get Group from Matched Text</span></div></div>
+        <div class="act var in1"><span class="n">7</span><span class="ic">x</span><div>Set variable <span class="tok">Handle</span> to <span class="tok">Group</span><span class="find">Set Variable</span></div></div>
+        <div class="act txt in1"><span class="n">8</span><span class="ic">✎</span><div>Get group at index <span class="lit">2<button>Copy</button></span> in <span class="tok">Matches</span><span class="find">Get Group from Matched Text · if it doesn't say Matches, tap the blue word and choose "Matches"</span></div></div>
+        <div class="act var in1"><span class="n">9</span><span class="ic">x</span><div>Set variable <span class="tok">PostID</span> to <span class="tok">Group</span><span class="find">Set Variable</span></div></div>
+        <div class="act txt in1"><span class="n">10</span><span class="ic">✎</span><div><span class="lit">https://public.api.bsky.app/xrpc/app.bsky.feed.getPostThread?depth=0&amp;uri=at://<button>Copy</button></span><span class="tok">Handle</span><span class="lit">/app.bsky.feed.post/<button>Copy</button></span><span class="tok">PostID</span><span class="find">Text · paste the first part, insert Handle, paste the middle, insert PostID. No spaces.</span></div></div>
+        <div class="act web in1"><span class="n">11</span><span class="ic">🌐</span><div>Get contents of <span class="tok">Text</span><span class="find">Get Contents of URL</span></div></div>
+        <div class="act var in1"><span class="n">12</span><span class="ic">x</span><div>Set variable <span class="tok">Post</span> to <span class="tok">Contents of URL</span><span class="find">Set Variable</span></div></div>
+        <div class="act scr in1"><span class="n">13</span><span class="ic">{}</span><div>Get <span class="tok">Value</span> for <span class="lit">thread.post.embed<button>Copy</button></span> in <span class="tok">Post</span><span class="find">Get Dictionary Value</span></div></div>
+        <div class="act var in1"><span class="n">14</span><span class="ic">x</span><div>Set variable <span class="tok">Embed</span> to <span class="tok">Dictionary Value</span><span class="find">Set Variable</span></div></div>
+        <div class="act scr in1"><span class="n">15</span><span class="ic">{}</span><div>Get <span class="tok">Value</span> for <span class="lit">cid<button>Copy</button></span> in <span class="tok">Embed</span><span class="find">Get Dictionary Value</span></div></div>
+        <div class="act var in1"><span class="n">16</span><span class="ic">x</span><div>Set variable <span class="tok">CID</span> to <span class="tok">Dictionary Value</span><span class="find">Set Variable</span></div></div>
+        <div class="act scr in1"><span class="n">17</span><span class="ic">⑂</span><div>If <span class="tok">CID</span> has any value<span class="find">If · this branch is for videos</span></div></div>
+        <div class="act scr in2"><span class="n">18</span><span class="ic">{}</span><div>Get <span class="tok">Value</span> for <span class="lit">thread.post.author.did<button>Copy</button></span> in <span class="tok">Post</span><span class="find">Get Dictionary Value</span></div></div>
+        <div class="act txt in2"><span class="n">19</span><span class="ic">✎</span><div><span class="lit">https://bsky.social/xrpc/com.atproto.sync.getBlob?did=<button>Copy</button></span><span class="tok">Dictionary Value</span><span class="lit">&amp;cid=<button>Copy</button></span><span class="tok">CID</span><span class="find">Text</span></div></div>
+        <div class="act web in2"><span class="n">20</span><span class="ic">🌐</span><div>Get contents of <span class="tok">Text</span><span class="find">Get Contents of URL</span></div></div>
+        <div class="act pho in2"><span class="n">21</span><span class="ic">✿</span><div>Save <span class="tok">Contents of URL</span> to <span class="tok">Recents</span><span class="find">Save to Photo Album</span></div></div>
+        <div class="act scr in1"><span class="ic">⑂</span><div>Otherwise<span class="find">already there: it came with the If in step 17. This branch is for photos.</span></div></div>
+        <div class="act scr in2"><span class="n">22</span><span class="ic">{}</span><div>Get <span class="tok">Value</span> for <span class="lit">images<button>Copy</button></span> in <span class="tok">Embed</span><span class="find">Get Dictionary Value</span></div></div>
+        <div class="act scr in2"><span class="n">23</span><span class="ic">↻</span><div>Repeat with each item in <span class="tok">Dictionary Value</span><span class="find">Repeat with Each</span></div></div>
+        <div class="act scr in2" style="margin-left:78px"><span class="n">24</span><span class="ic">{}</span><div>Get <span class="tok">Value</span> for <span class="lit">fullsize<button>Copy</button></span> in <span class="tok">Repeat Item</span><span class="find">Get Dictionary Value</span></div></div>
+        <div class="act web in2" style="margin-left:78px"><span class="n">25</span><span class="ic">🌐</span><div>Get contents of <span class="tok">Dictionary Value</span><span class="find">Get Contents of URL</span></div></div>
+        <div class="act pho in2" style="margin-left:78px"><span class="n">26</span><span class="ic">✿</span><div>Save <span class="tok">Contents of URL</span> to <span class="tok">Recents</span><span class="find">Save to Photo Album</span></div></div>
+        <div class="act scr in2"><span class="ic">↻</span><div>End Repeat</div></div>
+        <div class="act scr in1"><span class="ic">⑂</span><div>End If</div></div>
+        <div class="act pho in1"><span class="n">27</span><span class="ic">🔔</span><div>Show notification <span class="lit">Saved to Photos ✨<button>Copy</button></span><span class="find">Show Notification</span></div></div>
+        <div class="act scr in1"><span class="n">28</span><span class="ic">■</span><div>Stop this shortcut<span class="find">Stop This Shortcut</span></div></div>
+        <div class="act scr"><span class="ic">⑂</span><div>Otherwise<span class="find">leave this empty</span></div></div>
+        <div class="act scr"><span class="ic">⑂</span><div>End If</div></div>
+      </div>
+    </div>
+
+    <div class="part">
+      <h3><span class="num">4</span>X (Twitter)</h3>
+      <p>Add these <b>below</b> the last "End If", not inside it.</p>
+      <div class="flow">
+        <div class="act scr"><span class="n">29</span><span class="ic">⑂</span><div>If <span class="tok">Link</span> contains <span class="lit">/status/<button>Copy</button></span><span class="find">If</span></div></div>
+        <div class="act txt in1"><span class="n">30</span><span class="ic">✎</span><div>Match <span class="lit">status/([0-9]+)<button>Copy</button></span> in <span class="tok">Link</span><span class="find">Match Text</span></div></div>
+        <div class="act txt in1"><span class="n">31</span><span class="ic">✎</span><div>Get group at index <span class="lit">1<button>Copy</button></span> in <span class="tok">Matches</span><span class="find">Get Group from Matched Text</span></div></div>
+        <div class="act txt in1"><span class="n">32</span><span class="ic">✎</span><div><span class="lit">https://api.fxtwitter.com/status/<button>Copy</button></span><span class="tok">Group</span><span class="find">Text</span></div></div>
+        <div class="act web in1"><span class="n">33</span><span class="ic">🌐</span><div>Get contents of <span class="tok">Text</span><span class="find">Get Contents of URL</span></div></div>
+        <div class="act scr in1"><span class="n">34</span><span class="ic">{}</span><div>Get <span class="tok">Value</span> for <span class="lit">tweet.media.all<button>Copy</button></span> in <span class="tok">Contents of URL</span><span class="find">Get Dictionary Value</span></div></div>
+        <div class="act scr in1"><span class="n">35</span><span class="ic">↻</span><div>Repeat with each item in <span class="tok">Dictionary Value</span><span class="find">Repeat with Each</span></div></div>
+        <div class="act scr in2"><span class="n">36</span><span class="ic">{}</span><div>Get <span class="tok">Value</span> for <span class="lit">url<button>Copy</button></span> in <span class="tok">Repeat Item</span><span class="find">Get Dictionary Value</span></div></div>
+        <div class="act web in2"><span class="n">37</span><span class="ic">🌐</span><div>Get contents of <span class="tok">Dictionary Value</span><span class="find">Get Contents of URL</span></div></div>
+        <div class="act pho in2"><span class="n">38</span><span class="ic">✿</span><div>Save <span class="tok">Contents of URL</span> to <span class="tok">Recents</span><span class="find">Save to Photo Album</span></div></div>
+        <div class="act scr in1"><span class="ic">↻</span><div>End Repeat</div></div>
+        <div class="act pho in1"><span class="n">39</span><span class="ic">🔔</span><div>Show notification <span class="lit">Saved to Photos ✨<button>Copy</button></span><span class="find">Show Notification</span></div></div>
+        <div class="act scr in1"><span class="n">40</span><span class="ic">■</span><div>Stop this shortcut<span class="find">Stop This Shortcut</span></div></div>
+        <div class="act scr"><span class="ic">⑂</span><div>Otherwise<span class="find">leave this empty</span></div></div>
+        <div class="act scr"><span class="ic">⑂</span><div>End If</div></div>
+      </div>
+    </div>
+
+    <div class="part">
+      <h3><span class="num">5</span>Pinterest</h3>
+      <p>Again <b>below</b> the last "End If".</p>
+      <div class="flow">
+        <div class="act scr"><span class="n">41</span><span class="ic">⑂</span><div>If <span class="tok">Link</span> contains <span class="lit">pin<button>Copy</button></span><span class="find">If · catches pinterest.com and pin.it links</span></div></div>
+        <div class="act web in1"><span class="n">42</span><span class="ic">🌐</span><div>Get contents of <span class="tok">Link</span><span class="find">Get Contents of URL</span></div></div>
+        <div class="act txt in1"><span class="n">43</span><span class="ic">✎</span><div>Match <span class="lit">https://i\.pinimg\.com/736x/[^"]+?\.(jpg|png|webp|gif)<button>Copy</button></span> in <span class="tok">Contents of URL</span><span class="find">Match Text</span></div></div>
+        <div class="act scr in1"><span class="n">44</span><span class="ic">≡</span><div>Get <span class="tok">First Item</span> from <span class="tok">Matches</span><span class="find">Get Item from List</span></div></div>
+        <div class="act web in1"><span class="n">45</span><span class="ic">🌐</span><div>Get contents of <span class="tok">Item from List</span><span class="find">Get Contents of URL</span></div></div>
+        <div class="act pho in1"><span class="n">46</span><span class="ic">✿</span><div>Save <span class="tok">Contents of URL</span> to <span class="tok">Recents</span><span class="find">Save to Photo Album</span></div></div>
+        <div class="act pho in1"><span class="n">47</span><span class="ic">🔔</span><div>Show notification <span class="lit">Saved to Photos ✨<button>Copy</button></span><span class="find">Show Notification</span></div></div>
+        <div class="act scr in1"><span class="n">48</span><span class="ic">■</span><div>Stop this shortcut<span class="find">Stop This Shortcut</span></div></div>
+        <div class="act scr"><span class="ic">⑂</span><div>Otherwise<span class="find">leave this empty</span></div></div>
+        <div class="act scr"><span class="ic">⑂</span><div>End If</div></div>
+      </div>
+    </div>
+
+    <div class="part">
+      <h3><span class="num">6</span>Direct links, and everything else</h3>
+      <p>The last part, <b>below</b> the last "End If". Links to a photo or video file are saved; anything else gets a friendly message.</p>
+      <div class="flow">
+        <div class="act txt"><span class="n">49</span><span class="ic">✎</span><div>Match <span class="lit">\.(jpe?g|png|gif|webp|heic|mp4|mov|m4v)(\?|$)<button>Copy</button></span> in <span class="tok">Link</span><span class="find">Match Text · then tap "Show More" and turn off "Case Sensitive"</span></div></div>
+        <div class="act scr"><span class="n">50</span><span class="ic">⑂</span><div>If <span class="tok">Matches</span> has any value<span class="find">If</span></div></div>
+        <div class="act web in1"><span class="n">51</span><span class="ic">🌐</span><div>Get contents of <span class="tok">Link</span><span class="find">Get Contents of URL</span></div></div>
+        <div class="act pho in1"><span class="n">52</span><span class="ic">✿</span><div>Save <span class="tok">Contents of URL</span> to <span class="tok">Recents</span><span class="find">Save to Photo Album</span></div></div>
+        <div class="act pho in1"><span class="n">53</span><span class="ic">🔔</span><div>Show notification <span class="lit">Saved to Photos ✨<button>Copy</button></span><span class="find">Show Notification</span></div></div>
+        <div class="act scr"><span class="ic">⑂</span><div>Otherwise</div></div>
+        <div class="act scr in1"><span class="n">54</span><span class="ic">!</span><div>Show alert <span class="lit">ZUNO for iPhone can't save from this link yet. It works with X, Bluesky, Pinterest and direct photo or video links.<button>Copy</button></span><span class="find">Show Alert</span></div></div>
+        <div class="act scr"><span class="ic">⑂</span><div>End If</div></div>
+      </div>
+      <p style="margin-top:14px">Tap <b>Done</b>. That's the whole shortcut.</p>
+    </div>
+
+    <div class="part">
+      <h3><span class="num">7</span>Try it</h3>
+      <ol class="how">
+        <li>Open X, Bluesky or Pinterest, find a public post with a photo or video, and tap <b>Share</b>.</li>
+        <li>Scroll the row of apps and actions and tap <b>Save with ZUNO</b>. (If it's missing, tap <b>Edit Actions</b> at the bottom of the Share sheet and add it.)</li>
+        <li>The first time, iPhone asks if the shortcut may connect to a website and save to Photos. Tap <b>Allow</b> (or <b>Always Allow</b>).</li>
+        <li>Check Photos. If something doesn't work, see <a href="#help">If something goes wrong</a>.</li>
+      </ol>
+    </div>
+
+    <div class="part">
+      <h3><span class="num">8</span>Share it with everyone</h3>
+      <ol class="how">
+        <li>In the Shortcuts app, press and hold <b>Save with ZUNO</b>, then tap <b>Share</b>.</li>
+        <li>Choose <b>Copy iCloud Link</b>. (If iPhone asks to allow sharing, tap <b>Allow</b>.)</li>
+        <li>Send that link to the ZUNO owner, or post it in a <a href="https://github.com/osamabinjannat/zuno/issues">GitHub issue</a>. It goes behind the "Add to iPhone" button at the top of this page, and from then on nobody else has to build it.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section id="help">
+  <div class="wrap">
+    <p class="kicker">Help</p>
+    <h2>If something goes wrong</h2>
+    <details><summary>"Save with ZUNO" isn't in the Share menu</summary><p>Check step 1: "Show in Share Sheet" must be on, and the first block must accept URLs and Text. Then in any app's Share sheet, scroll to the end of the actions row, tap Edit Actions, and add it.</p></details>
+    <details><summary>It says "couldn't find a match" or "no value"</summary><p>Usually a typo in one of the yellow texts. Copy them from this page instead of typing: iPhone's keyboard turns straight quotes " into curly ones, which breaks the patterns. You can also turn off Settings › General › Keyboard › Smart Punctuation.</p></details>
+    <details><summary>An X post saved nothing</summary><p>The post may have no photos or videos, be from a protected account, or be deleted. The shortcut can only read public posts.</p></details>
+    <details><summary>A Bluesky post with a quoted post saved nothing</summary><p>Posts that quote another post and add media aren't supported yet. Open the quoted post and share that one instead.</p></details>
+    <details><summary>A Pinterest video saved as a photo</summary><p>That's expected: on iPhone, video pins save their cover image. The ZUNO Android app saves the video itself.</p></details>
+    <details><summary>Why no Instagram or TikTok?</summary><p>Instagram and TikTok block simple requests like the ones a shortcut can make. The ZUNO Android app handles public Instagram posts. TikTok blocks it there too.</p></details>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>ZUNO · Your media. Your way. Free and open source. <a href="./">Android app</a> · <a href="https://github.com/osamabinjannat/zuno">Source code</a></p>
+    <p>Only save content you own or have permission to use, and respect each platform's terms and creators' rights. ZUNO isn't affiliated with Apple or any of the platforms it supports.</p>
+  </div>
+</footer>
+
+<script>
+  // Paste the iCloud link here once the first iPhone has built the shortcut (step 8).
+  const ICLOUD_LINK = "";
+
+  if (ICLOUD_LINK) {
+    const a = document.createElement("a");
+    a.className = "btn primary"; a.href = ICLOUD_LINK; a.textContent = "Add to iPhone";
+    document.getElementById("addBtn").replaceWith(a);
+    document.getElementById("ctaNote").textContent = "Open this page on your iPhone, tap the button, then Add Shortcut.";
+  }
+
+  // Copy buttons on every yellow text.
+  document.querySelectorAll(".lit").forEach(el => {
+    const btn = el.querySelector("button");
+    if (!btn) return;
+    btn.type = "button";
+    const value = el.firstChild.textContent;
+    btn.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(value); }
+      catch (e) {
+        const t = document.createElement("textarea"); t.value = value; document.body.appendChild(t); t.select();
+        document.execCommand("copy"); t.remove();
+      }
+      btn.textContent = "Copied"; btn.classList.add("ok");
+      setTimeout(() => { btn.textContent = "Copy"; btn.classList.remove("ok"); }, 1400);
+    });
+  });
+</script>
+</body>
+</html>
