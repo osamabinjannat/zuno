@@ -1,0 +1,35 @@
+package com.zuno.app.data
+
+import java.net.URI
+
+enum class Platform(val label: String, val short: String, val color: Long) {
+    INSTAGRAM("Instagram", "IG", 0xFFE1306C),
+    TIKTOK("TikTok", "TT", 0xFF25F4EE),
+    X("X", "X", 0xFFF4F4F8),
+    WHATSAPP("WhatsApp", "WA", 0xFF25D366),
+    DIRECT("Direct link", "↓", 0xFF7C5CFF),
+    UNKNOWN("Link", "•", 0xFF6E6E82);
+
+    companion object {
+        private val urlRegex = Regex("https?://[^\\s<>\"']+", RegexOption.IGNORE_CASE)
+        private val mediaExt = Regex("\\.(mp4|mov|webm|m4v|mkv|jpg|jpeg|png|webp|gif|mp3|m4a|aac|ogg)$", RegexOption.IGNORE_CASE)
+
+        /** Pulls the first URL out of shared text like "Check this out https://… via @app". */
+        fun extractUrl(text: String): String? =
+            urlRegex.find(text)?.value?.trimEnd('.', ',', ')', ']', '!', '?')
+
+        fun detect(raw: String): Platform {
+            val uri = runCatching { URI(raw.trim()) }.getOrNull() ?: return UNKNOWN
+            val host = uri.host?.lowercase()?.removePrefix("www.")?.removePrefix("m.") ?: return UNKNOWN
+            fun isHost(vararg domains: String) = domains.any { host == it || host.endsWith(".$it") }
+            return when {
+                isHost("instagram.com", "instagr.am") -> INSTAGRAM
+                isHost("tiktok.com") -> TIKTOK
+                isHost("x.com", "twitter.com", "t.co") -> X
+                isHost("whatsapp.com", "wa.me") -> WHATSAPP
+                mediaExt.containsMatchIn(uri.path.orEmpty()) -> DIRECT
+                else -> UNKNOWN
+            }
+        }
+    }
+}
