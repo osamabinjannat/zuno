@@ -32,6 +32,11 @@ ZUNO is a small, fast Android app for saving videos, photos and audio from **Ins
 
 Files are saved to `Movies/ZUNO`, `Pictures/ZUNO` and `Music/ZUNO`. The app is about 2 MB and runs on Android 8.0 (API 26) and newer.
 
+
+## iPhone
+
+There's a simpler iPhone version: a free Apple Shortcut, **Save with ZUNO**, that saves photos and videos from X, Bluesky, Pinterest and direct links from the Share menu to Photos. See [ZUNO for iPhone](https://osamabinjannat.github.io/zuno/iphone.html) for the one-tap install (once available) and the step-by-step build guide.
+
 ## How links are resolved
 
 1. **Direct media links** (`.mp4`, `.jpg`, …) download straight away.
