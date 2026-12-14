@@ -43,4 +43,24 @@ class LogicTest {
         assertEquals(Platform.UNKNOWN, Platform.detect("https://example.com/page"))
         assertEquals(Platform.UNKNOWN, Platform.detect("not a url"))
     }
+
+    @Test fun detectsNewPlatforms() {
+        assertEquals(Platform.YOUTUBE, Platform.detect("https://www.youtube.com/watch?v=dQw4w9WgXcQ"))
+        assertEquals(Platform.YOUTUBE, Platform.detect("https://youtu.be/dQw4w9WgXcQ"))
+        assertEquals(Platform.YOUTUBE, Platform.detect("https://m.youtube.com/shorts/abcdefghijk"))
+        assertEquals(Platform.YOUTUBE, Platform.detect("https://music.youtube.com/watch?v=abc"))
+        assertEquals(Platform.PINTEREST, Platform.detect("https://www.pinterest.com/pin/1089308228660537936/"))
+        assertEquals(Platform.PINTEREST, Platform.detect("https://pin.it/abc123"))
+        assertEquals(Platform.PINTEREST, Platform.detect("https://uk.pinterest.com/pin/123456789/"))
+        assertEquals(Platform.PINTEREST, Platform.detect("https://www.pinterest.co.uk/pin/123456789/"))
+        assertEquals(Platform.BLUESKY, Platform.detect("https://bsky.app/profile/bsky.app/post/3n4dlnvtgi22g"))
+        assertEquals(Platform.REDDIT, Platform.detect("https://www.reddit.com/r/videos/comments/abc/x/"))
+        assertEquals(Platform.REDDIT, Platform.detect("https://redd.it/abc"))
+        assertEquals(Platform.UNKNOWN, Platform.detect("https://notyoutube.com/watch"))
+    }
+
+    @Test fun findsNewPlatformLinksWithoutScheme() {
+        assertEquals(listOf("https://youtu.be/dQw4w9WgXcQ", "https://bsky.app/profile/a.b/post/xyz"),
+            Platform.extractUrls("watch youtu.be/dQw4w9WgXcQ and bsky.app/profile/a.b/post/xyz"))
+    }
 }

@@ -1,5 +1,20 @@
 package com.zuno.app.ui.components
 
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.VolumeOff
+import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.unit.Dp
+import kotlinx.coroutines.delay
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -60,33 +75,169 @@ import com.zuno.app.data.MediaItem
 import com.zuno.app.data.MediaType
 import com.zuno.app.ui.theme.Z
 
-/** Lightweight inline player on the platform VideoView (no ExoPlayer, keeps the APK small). */
+/**
+ * Video player on the platform VideoView (no ExoPlayer, so the APK stays small), with its own
+ * controls: tap to show or hide them, a play/pause button, a seek bar with times, mute, and
+ * double-tap on the left or right to skip back or forward 10 seconds. Loops by default.
+ */
 @Composable
-fun VideoPlayer(uri: Uri, modifier: Modifier = Modifier, headers: Map<String, String> = emptyMap(), onError: () -> Unit = {}) {
+fun VideoPlayer(
+    uri: Uri,
+    modifier: Modifier = Modifier,
+    headers: Map<String, String> = emptyMap(),
+    onError: () -> Unit = {},
+    controlsBottomPadding: Dp = 0.dp,
+    compact: Boolean = false,
+) {
     var prepared by remember(uri) { mutableStateOf(false) }
-    var paused by remember(uri) { mutableStateOf(false) }
+    var playing by remember(uri) { mutableStateOf(true) }
+    var muted by remember(uri) { mutableStateOf(false) }
+    var showControls by remember(uri) { mutableStateOf(true) }
+    var position by remember(uri) { mutableIntStateOf(0) }
+    var duration by remember(uri) { mutableIntStateOf(0) }
+    var dragging by remember(uri) { mutableStateOf<Float?>(null) }
+    var skipHint by remember(uri) { mutableStateOf<String?>(null) }
     var view by remember { mutableStateOf<VideoView?>(null) }
+    var player by remember { mutableStateOf<android.media.MediaPlayer?>(null) }
+    var lastTouch by remember(uri) { mutableLongStateOf(0L) }
+
+    fun touch() { lastTouch = System.currentTimeMillis() }
+    fun toggle() {
+        val v = view ?: return
+        if (v.isPlaying) { v.pause(); playing = false } else { v.start(); playing = true }
+        touch()
+    }
+    fun skip(ms: Int) {
+        val v = view ?: return
+        val target = (v.currentPosition + ms).coerceIn(0, maxOf(0, v.duration - 250))
+        v.seekTo(target); position = target
+        skipHint = if (ms > 0) "+10s" else "-10s"
+        touch()
+    }
+
+    // Keep the time and seek bar current, and hide the controls a moment after the last touch.
+    LaunchedEffect(uri) {
+        while (true) {
+            view?.let { v ->
+                if (prepared && dragging == null) {
+                    position = v.currentPosition
+                    duration = v.duration.coerceAtLeast(0)
+                }
+                playing = v.isPlaying || !prepared
+            }
+            if (showControls && playing && dragging == null && System.currentTimeMillis() - lastTouch > 2800) showControls = false
+            delay(200)
+        }
+    }
+    LaunchedEffect(skipHint) { if (skipHint != null) { delay(600); skipHint = null } }
+
     Box(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
         AndroidView(
             factory = { ctx ->
-                VideoView(ctx).apply {
-                    setOnPreparedListener { mp -> mp.isLooping = true; prepared = true; start() }
-                    setOnErrorListener { _, _, _ -> onError(); true }
-                    if (headers.isEmpty()) setVideoURI(uri) else setVideoURI(uri, headers)
-                    view = this
+                // VideoView sizes itself to the video's shape; the frame centres it.
+                android.widget.FrameLayout(ctx).apply {
+                    val v = VideoView(ctx).apply {
+                        setOnPreparedListener { mp ->
+                            mp.isLooping = true
+                            player = mp
+                            if (muted) mp.setVolume(0f, 0f)
+                            prepared = true
+                            duration = mp.duration
+                            start()
+                        }
+                        setOnErrorListener { _, _, _ -> onError(); true }
+                        if (headers.isEmpty()) setVideoURI(uri) else setVideoURI(uri, headers)
+                    }
+                    addView(v, android.widget.FrameLayout.LayoutParams(
+                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER,
+                    ))
+                    view = v
                 }
             },
-            onRelease = { it.stopPlayback() },
+            onRelease = { view?.stopPlayback(); player = null },
+            modifier = Modifier.fillMaxSize(),
         )
-        // Tap anywhere to pause / resume.
+
+        // Gestures: single tap shows/hides controls, double tap on a side skips.
         Box(
-            Modifier.matchParentSize().clickable(remember { MutableInteractionSource() }, null) {
-                view?.let { v -> if (v.isPlaying) { v.pause(); paused = true } else { v.start(); paused = false } }
+            Modifier.matchParentSize().pointerInput(uri) {
+                detectTapGestures(
+                    onTap = { showControls = !showControls; touch() },
+                    onDoubleTap = { o -> if (prepared) skip(if (o.x < size.width / 2) -10_000 else 10_000) },
+                )
             }
         )
+
         if (!prepared) CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(32.dp))
-        AnimatedVisibility(paused, enter = fadeIn(), exit = fadeOut()) { PlayBadge() }
+
+        AnimatedVisibility(skipHint != null, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.Center)) {
+            Text(
+                skipHint.orEmpty(), color = Color.White, style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.55f)).padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+        }
+
+        AnimatedVisibility(
+            prepared && (showControls || !playing) && skipHint == null,
+            enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.Center),
+        ) {
+            Box(
+                Modifier.size(if (compact) 56.dp else 68.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f))
+                    .clickable { toggle() },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    if (playing) "Pause" else "Play", tint = Color.White,
+                    modifier = Modifier.size(if (compact) 32.dp else 40.dp),
+                )
+            }
+        }
+
+        AnimatedVisibility(
+            prepared && (showControls || !playing),
+            enter = fadeIn(), exit = fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+        ) {
+            Row(
+                Modifier.fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f))))
+                    .padding(bottom = controlsBottomPadding)
+                    .padding(start = 14.dp, end = 4.dp, top = 18.dp, bottom = if (compact) 2.dp else 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val shown = dragging?.let { (it * duration).toInt() } ?: position
+                Text(formatTime(shown), color = Color.White, style = MaterialTheme.typography.labelMedium)
+                Slider(
+                    value = if (duration > 0) (dragging ?: (position.toFloat() / duration)).coerceIn(0f, 1f) else 0f,
+                    onValueChange = { dragging = it; touch() },
+                    onValueChangeFinished = {
+                        dragging?.let { f -> view?.seekTo((f * duration).toInt()); position = (f * duration).toInt() }
+                        dragging = null
+                        touch()
+                    },
+                    colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Z.Pink, inactiveTrackColor = Color.White.copy(alpha = 0.3f)),
+                    modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
+                )
+                Text(formatTime(duration), color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelMedium)
+                IconButton(onClick = {
+                    muted = !muted
+                    player?.let { runCatching { if (muted) it.setVolume(0f, 0f) else it.setVolume(1f, 1f) } }
+                    touch()
+                }) {
+                    Icon(if (muted) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp, if (muted) "Unmute" else "Mute", tint = Color.White)
+                }
+            }
+        }
     }
+}
+
+private fun formatTime(ms: Int): String {
+    val total = (ms / 1000).coerceAtLeast(0)
+    val h = total / 3600
+    val m = (total % 3600) / 60
+    val sec = total % 60
+    return if (h > 0) "%d:%02d:%02d".format(h, m, sec) else "%d:%02d".format(m, sec)
 }
 
 @Composable
@@ -105,7 +256,7 @@ fun RemotePreview(item: MediaItem, fallbackThumb: String?, modifier: Modifier = 
     val thumb = item.thumb ?: fallbackThumb ?: item.url.takeIf { item.type == MediaType.IMAGE }
     Box(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
         if (item.type == MediaType.VIDEO && playing) {
-            VideoPlayer(Uri.parse(item.url), Modifier.fillMaxSize(), item.headers, onError = { playing = false; failed = true })
+            VideoPlayer(Uri.parse(item.url), Modifier.fillMaxSize(), item.headers, onError = { playing = false; failed = true }, compact = true)
         } else {
             if (thumb != null) {
                 AsyncImage(
@@ -148,7 +299,7 @@ fun MediaViewer(uri: Uri, isVideo: Boolean, onDismiss: () -> Unit, actions: @Com
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
-            if (isVideo) VideoPlayer(uri, Modifier.fillMaxSize())
+            if (isVideo) VideoPlayer(uri, Modifier.fillMaxSize(), controlsBottomPadding = 96.dp)
             else AsyncImage(uri, null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
             IconButton(
                 onClick = onDismiss,
@@ -158,8 +309,8 @@ fun MediaViewer(uri: Uri, isVideo: Boolean, onDismiss: () -> Unit, actions: @Com
             Row(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                     .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f))))
-                    .navigationBarsPadding().padding(20.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                    .navigationBarsPadding().padding(horizontal = 12.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
                 content = actions,
             )
         }
@@ -168,17 +319,17 @@ fun MediaViewer(uri: Uri, isVideo: Boolean, onDismiss: () -> Unit, actions: @Com
 
 @Composable
 fun ViewerAction(icon: ImageVector, label: String, onClick: () -> Unit, highlight: Boolean = false) {
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = if (highlight) Color.Transparent else Color.White.copy(alpha = 0.14f),
-        modifier = if (highlight) Modifier.clip(CircleShape).background(Z.brandBrush) else Modifier,
+    Column(
+        Modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Row(Modifier.padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, null, tint = Color.White, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(label, color = Color.White, style = MaterialTheme.typography.labelLarge)
-        }
+        Box(
+            Modifier.size(48.dp).clip(CircleShape)
+                .then(if (highlight) Modifier.background(Z.brandBrush) else Modifier.background(Color.White.copy(alpha = 0.14f))),
+            contentAlignment = Alignment.Center,
+        ) { Icon(icon, null, tint = Color.White, modifier = Modifier.size(22.dp)) }
+        Spacer(Modifier.height(6.dp))
+        Text(label, color = Color.White, style = MaterialTheme.typography.labelMedium, maxLines = 1)
     }
 }
 

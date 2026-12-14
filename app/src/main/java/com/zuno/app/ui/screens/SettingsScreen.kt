@@ -87,7 +87,7 @@ fun SettingsScreen() {
             ZCard {
                 SectionHead(Icons.Rounded.Dns, "Media server")
                 Text(
-                    "Optional. Public Instagram, TikTok and X posts work without it. A media server (a cobalt-compatible API you host yourself or are authorised to use) is a fallback for when a platform blocks direct requests.",
+                    "Optional. Instagram, TikTok, X, Pinterest and Bluesky work without it. A media server (a cobalt-compatible API you host yourself or are authorised to use) adds YouTube, Reddit and many more sites, and is a fallback when a platform blocks direct requests.",
                     style = MaterialTheme.typography.bodySmall, color = Z.TextDim,
                 )
                 Spacer(Modifier.height(14.dp))

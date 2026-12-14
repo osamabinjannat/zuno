@@ -36,7 +36,7 @@ internal fun finalUrl(http: OkHttpClient, url: String, ua: String): String = run
 /**
  * Turns a pasted link into downloadable media. Tried in order:
  *  1. Direct media file (the URL itself serves video/image/audio).
- *  2. Built-in readers for public Instagram, TikTok and X posts (no server needed).
+ *  2. Built-in readers for public Instagram, TikTok, X, Bluesky and Pinterest posts (no server needed).
  *  3. The media server set in Settings (optional; a cobalt-compatible API you host or may use).
  *  4. The page's public Open Graph tags (og:video / og:image).
  */
@@ -48,6 +48,8 @@ class Extractor(
     private val instagram = InstagramExtractor(http, cookies)
     private val tiktok = TikTokExtractor(http, cookies)
     private val x = XExtractor(http)
+    private val bluesky = BlueskyExtractor(http)
+    private val pinterest = PinterestExtractor(http)
 
     /** Interruptible, so cancelling a fetch (Clear, a new link) also stops its network calls. */
     suspend fun resolve(url: String, quality: String): MediaInfo = runInterruptible(Dispatchers.IO) {
@@ -64,6 +66,8 @@ class Extractor(
             Platform.INSTAGRAM -> instagram::resolve
             Platform.TIKTOK -> tiktok::resolve
             Platform.X -> x::resolve
+            Platform.BLUESKY -> bluesky::resolve
+            Platform.PINTEREST -> pinterest::resolve
             else -> null
         }
         if (native != null) {
@@ -93,7 +97,8 @@ class Extractor(
             }
         }
 
-        val og = try {
+        // YouTube pages only offer a thumbnail, which would look like a broken download.
+        val og = if (platform == Platform.YOUTUBE) null else try {
             viaOpenGraph(url, platform)
         } catch (e: IOException) {
             if (apiError == null && nativeError == null) throw ExtractException("Network error: couldn't open this link. Check your connection.")
@@ -104,6 +109,14 @@ class Extractor(
         when {
             nativeError != null -> throw nativeError
             apiError != null -> throw ExtractException(apiError)
+            cfg.apiUrl.isBlank() && platform == Platform.YOUTUBE -> throw ExtractException(
+                "ZUNO can't download YouTube videos by itself. Add a media server in Settings to save them.",
+                needsSetup = true,
+            )
+            cfg.apiUrl.isBlank() && platform == Platform.REDDIT -> throw ExtractException(
+                "Reddit blocks apps from reading posts directly. Add a media server in Settings to save from Reddit.",
+                needsSetup = true,
+            )
             cfg.apiUrl.isBlank() -> throw ExtractException(
                 "No public media found at this link. Connect a media server in Settings to download from ${platform.label}.",
                 needsSetup = true,
@@ -134,6 +147,11 @@ class Extractor(
     }
 
     // ---- 2. media server (cobalt API) ---------------------------------------------------------
+
+    /** A YouTube video's public thumbnail, for the preview (the server doesn't send one). */
+    private fun youtubeThumb(url: String): String? =
+        Regex("(?:v=|youtu\\.be/|shorts/|embed/|live/)([A-Za-z0-9_-]{11})").find(url)?.groupValues?.get(1)
+            ?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" }
 
     private fun viaApi(url: String, platform: Platform, quality: String, cfg: Settings): MediaInfo {
         val endpoint = cfg.apiUrl.trim().trimEnd('/') + "/"
@@ -169,7 +187,7 @@ class Extractor(
                 MediaInfo(
                     sourceUrl = url, platform = platform,
                     title = fname?.substringBeforeLast('.'),
-                    thumbnail = null,
+                    thumbnail = youtubeThumb(url).takeIf { platform == Platform.YOUTUBE },
                     items = listOf(MediaItem(fileUrl, type, null, fname)),
                     supportsQuality = type == MediaType.VIDEO,
                     via = "Media server",
@@ -242,10 +260,14 @@ class Extractor(
         }
         // On video-first platforms a page image is usually just the cover, so say so.
         val coverOnly = video == null && platform in setOf(Platform.INSTAGRAM, Platform.TIKTOK, Platform.X)
+        // A reel or video link must give a video. Handing back its cover picture looks like a broken
+        // download, so report the real failure instead.
+        if (coverOnly && VIDEO_LINK.containsMatchIn(url)) return null
         return MediaInfo(url, platform, title, image, items, false, if (coverOnly) "public page (cover image only)" else "Public page")
     }
 
     companion object {
+        private val VIDEO_LINK = Regex("instagram\\.com/(?:[A-Za-z0-9_.]+/)?(?:reels?|tv)/|tiktok\\.com/.*/video/|vm\\.tiktok|vt\\.tiktok|/status/\\d+/video/")
         private val metaTag = Regex("<meta\\s[^>]*>", RegexOption.IGNORE_CASE)
         private val attr = Regex("([a-zA-Z:_-]+)\\s*=\\s*(\"([^\"]*)\"|'([^']*)')")
 

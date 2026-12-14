@@ -102,6 +102,18 @@ fun PlatformBadge(platform: Platform, size: Dp = 36.dp) {
             BrandGlyph(R.drawable.ic_brand_tiktok, glyph, TikTokRed, Modifier.offset(shift, shift))
             BrandGlyph(R.drawable.ic_brand_tiktok, glyph)
         }
+        Platform.YOUTUBE -> Box(base.background(Color(0xFFFF0033)), contentAlignment = Alignment.Center) {
+            BrandGlyph(R.drawable.ic_brand_youtube, glyph * 1.05f)
+        }
+        Platform.PINTEREST -> Box(base.background(Color(0xFFE60023)), contentAlignment = Alignment.Center) {
+            BrandGlyph(R.drawable.ic_brand_pinterest, glyph)
+        }
+        Platform.BLUESKY -> Box(base.background(Color(0xFF1185FE)), contentAlignment = Alignment.Center) {
+            BrandGlyph(R.drawable.ic_brand_bluesky, glyph * 0.95f)
+        }
+        Platform.REDDIT -> Box(base.background(Color(0xFFFF4500)), contentAlignment = Alignment.Center) {
+            BrandGlyph(R.drawable.ic_brand_reddit, glyph)
+        }
         Platform.DIRECT -> Box(base.background(Z.Violet.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.Download, null, tint = Z.Violet, modifier = Modifier.size(glyph))
         }

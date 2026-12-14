@@ -33,7 +33,7 @@ def icon_paths(name):
     return out
 
 
-ICONS = {n: icon_paths(n) for n in ["instagram", "tiktok", "x", "whatsapp", "whatsapp_business"]}
+ICONS = {n: icon_paths(n) for n in ["instagram", "tiktok", "x", "whatsapp", "whatsapp_business", "youtube", "pinterest", "bluesky", "reddit"]}
 
 
 def defs():
@@ -96,6 +96,9 @@ def badge(platform, cx, cy, d=36):
         o = max(0.6, d * 0.035)
         return (f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="#000" stroke="{OUTLINE}"/>'
                 + glyph("tiktok", cx - o, cy - o, g, "#25F4EE") + glyph("tiktok", cx + o, cy + o, g, "#FE2C55") + glyph("tiktok", cx, cy, g))
+    solid = {"youtube": "#FF0033", "pinterest": "#E60023", "bluesky": "#1185FE", "reddit": "#FF4500"}
+    if platform in solid:
+        return f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{solid[platform]}"/>' + glyph(platform, cx, cy, g)
     raise ValueError(platform)
 
 
@@ -245,12 +248,12 @@ def home():
     b.append(badge("instagram", 62, y + 73, 28))
     b.append(text(86, y + 78, "instagram.com/reel/C9xYp2Lr…", 14, TEXT))
     b.append(f'<path d="M{W-64},{y+67} l12,12 M{W-52},{y+67} l-12,12" stroke="{DIM}" stroke-width="2" stroke-linecap="round"/>')
-    for i, p in enumerate(["instagram", "tiktok", "x", "whatsapp"]):
-        cx = 38 + i * ((W - 76) / 4) + (W - 76) / 8
+    plats = ["instagram", "tiktok", "x", "youtube", "pinterest", "bluesky", "reddit", "whatsapp"]
+    for i, p in enumerate(plats):
+        cx = 38 + i * ((W - 76) / 8) + (W - 76) / 16
         active = p == "instagram"
-        b.append(f'<rect x="{cx-36}" y="{y+108}" width="72" height="30" rx="12" fill="{"#E1306C24" if active else HIGH}" stroke="{"#E1306C80" if active else "none"}"/>')
-        b.append(badge(p, cx - 18, y + 123, 18))
-        b.append(text(cx + 10, y + 128, {"instagram": "IG", "tiktok": "TikTok", "x": "X", "whatsapp": "WA"}[p], 11, TEXT if active else DIM, 500, "middle"))
+        b.append(f'<rect x="{cx-17}" y="{y+106}" width="34" height="34" rx="11" fill="{"#E1306C24" if active else HIGH}" stroke="{"#E1306C80" if active else "none"}"/>')
+        b.append(f'<g opacity="{1 if active else 0.45}">' + badge(p, cx, y + 123, 22) + '</g>')
     b.append(button(38, y + 146, W - 76, "Fetch media", 40))
     # result card
     y = 396
@@ -349,7 +352,7 @@ def settings():
     y = 304
     b.append(card(20, y, W - 40, 150))
     b.append(text(38, y + 30, "Updates", 15, TEXT, 600))
-    b.append(text(38, y + 54, "You're on ZUNO 1.1.1. You have the latest version.", 12, DIM))
+    b.append(text(38, y + 54, "You're on ZUNO 1.2.0. You have the latest version.", 12, DIM))
     b.append(f'<rect x="38" y="{y+66}" width="{W-76}" height="36" rx="13" fill="none" stroke="{OUTLINE}"/>')
     b.append(text(W / 2, y + 89, "Check for updates", 14, TEXT, 500, "middle"))
     b.append(text(38, y + 128, "Check automatically", 14, TEXT, 500))
@@ -366,7 +369,7 @@ def settings():
     b.append(card(20, y, W - 40, 130))
     b.append(text(38, y + 30, "About", 15, TEXT, 600))
     b.append(mark(38, y + 46, 54))
-    b.append(text(104, y + 70, "ZUNO 1.1.1", 15, TEXT, 600))
+    b.append(text(104, y + 70, "ZUNO 1.2.0", 15, TEXT, 600))
     b.append(text(104, y + 90, "Your media. Your way.", 13, "url(#brandH)", 500))
     b.append(mascot(W - 100, y + 42, 60))
     b.append(nav("settings"))
@@ -391,7 +394,7 @@ def brand():
             text(330, 205, "ZUNO", 110, "url(#brandH)", 900, extra='letter-spacing="10"'),
             text(336, 262, "Your media. Your way.", 34, DIM),
             mascot(1010, 90, 200, "excited")]
-    for i, p in enumerate(["instagram", "tiktok", "x", "whatsapp"]):
+    for i, p in enumerate(["instagram", "tiktok", "x", "youtube", "pinterest", "bluesky", "reddit", "whatsapp"]):
         body.append(badge(p, 356 + i * 56, 320, 40))
     (OUT / "banner.svg").write_text(
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {bw} {bh}" width="{bw}" height="{bh}">{defs()}{"".join(body)}</svg>',
