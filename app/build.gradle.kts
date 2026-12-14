@@ -19,8 +19,8 @@ android {
         applicationId = "com.zuno.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10
-        versionName = "1.3.4"
+        versionCode = 11
+        versionName = "1.3.5"
     }
 
     signingConfigs {
