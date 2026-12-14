@@ -164,10 +164,10 @@ fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -
         if (!desc.hasMimeType("text/*")) return@LaunchedEffect
         val text = runCatching { cm.primaryClip?.getItemAt(0)?.coerceToText(ctx)?.toString() }.getOrNull() ?: return@LaunchedEffect
         val url = Platform.extractUrl(text) ?: return@LaunchedEffect
-        val needsServer = setOf(Platform.YOUTUBE, Platform.REDDIT)
+        val needsServer = setOf(Platform.YOUTUBE, Platform.REDDIT, Platform.SNAPCHAT)
         val hasServer = ctx.container.settings.state.value.apiUrl.isNotBlank()
         val detected = Platform.detect(url)
-        val supported = detected in setOf(Platform.INSTAGRAM, Platform.TIKTOK, Platform.X, Platform.PINTEREST, Platform.BLUESKY) ||
+        val supported = detected in setOf(Platform.INSTAGRAM, Platform.TIKTOK, Platform.X, Platform.FACEBOOK, Platform.PINTEREST, Platform.BLUESKY) ||
             (detected in needsServer && hasServer)
         if (supported && url != Platform.extractUrl(vm.state.value.input)) suggestion = url
     }
@@ -504,7 +504,7 @@ private fun InputCard(state: HomeState, onInput: (String) -> Unit, onPaste: () -
     )
     ZCard {
         Text("Paste a link", style = MaterialTheme.typography.titleMedium, color = Z.Text)
-        Text("Instagram, TikTok, X, Pinterest, Bluesky, or any direct media link", style = MaterialTheme.typography.bodySmall, color = Z.TextDim)
+        Text("Instagram, TikTok, X, Facebook, Pinterest, Bluesky, or any direct media link", style = MaterialTheme.typography.bodySmall, color = Z.TextDim)
         Spacer(Modifier.height(14.dp))
         Row(
             Modifier
@@ -576,7 +576,7 @@ private fun InputCard(state: HomeState, onInput: (String) -> Unit, onPaste: () -
 @Composable
 private fun PlatformStrip(detected: Platform) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    STRIP.chunked(4).forEach { row ->
+    STRIP.chunked(5).forEach { row ->
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         row.forEach { p ->
             val active = p == detected
@@ -602,8 +602,8 @@ private fun PlatformStrip(detected: Platform) {
 }
 
 private val STRIP = listOf(
-    Platform.INSTAGRAM, Platform.TIKTOK, Platform.X, Platform.YOUTUBE,
-    Platform.PINTEREST, Platform.BLUESKY, Platform.REDDIT, Platform.WHATSAPP,
+    Platform.INSTAGRAM, Platform.TIKTOK, Platform.X, Platform.FACEBOOK, Platform.YOUTUBE,
+    Platform.PINTEREST, Platform.BLUESKY, Platform.REDDIT, Platform.SNAPCHAT, Platform.WHATSAPP,
 )
 
 @Composable

@@ -114,6 +114,12 @@ fun PlatformBadge(platform: Platform, size: Dp = 36.dp) {
         Platform.REDDIT -> Box(base.background(Color(0xFFFF4500)), contentAlignment = Alignment.Center) {
             BrandGlyph(R.drawable.ic_brand_reddit, glyph)
         }
+        Platform.FACEBOOK -> Box(base.background(Color(0xFF0866FF)), contentAlignment = Alignment.Center) {
+            BrandGlyph(R.drawable.ic_brand_facebook, size * 0.72f)
+        }
+        Platform.SNAPCHAT -> Box(base.background(Color(0xFFFFFC00)), contentAlignment = Alignment.Center) {
+            BrandGlyph(R.drawable.ic_brand_snapchat, glyph, Color.Black)
+        }
         Platform.DIRECT -> Box(base.background(Z.Violet.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.Download, null, tint = Z.Violet, modifier = Modifier.size(glyph))
         }
