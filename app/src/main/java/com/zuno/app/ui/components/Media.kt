@@ -13,6 +13,7 @@ import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.delay
 import android.Manifest
@@ -80,6 +81,7 @@ import com.zuno.app.ui.theme.Z
  * controls: tap to show or hide them, a play/pause button, a seek bar with times, mute, and
  * double-tap on the left or right to skip back or forward 10 seconds. Loops by default.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun VideoPlayer(
     uri: Uri,
@@ -148,8 +150,10 @@ fun VideoPlayer(
                         setOnErrorListener { _, _, _ -> onError(); true }
                         if (headers.isEmpty()) setVideoURI(uri) else setVideoURI(uri, headers)
                     }
+                    // MATCH_PARENT makes VideoView scale the video up to fit (keeping its shape);
+                    // with WRAP_CONTENT it stays at the file's pixel size.
                     addView(v, android.widget.FrameLayout.LayoutParams(
-                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER,
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.Gravity.CENTER,
                     ))
                     view = v
                 }
@@ -216,8 +220,13 @@ fun VideoPlayer(
                         dragging = null
                         touch()
                     },
-                    colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Z.Pink, inactiveTrackColor = Color.White.copy(alpha = 0.3f)),
-                    modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
+                    thumb = { Box(Modifier.size(14.dp).clip(CircleShape).background(Color.White)) },
+                    track = { st ->
+                        Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.3f))) {
+                            Box(Modifier.fillMaxWidth(st.value.coerceIn(0f, 1f)).fillMaxHeight().background(Z.brandBrush))
+                        }
+                    },
+                    modifier = Modifier.weight(1f).height(28.dp).padding(horizontal = 10.dp),
                 )
                 Text(formatTime(duration), color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelMedium)
                 IconButton(onClick = {
@@ -299,7 +308,7 @@ fun MediaViewer(uri: Uri, isVideo: Boolean, onDismiss: () -> Unit, actions: @Com
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
-            if (isVideo) VideoPlayer(uri, Modifier.fillMaxSize(), controlsBottomPadding = 96.dp)
+            if (isVideo) VideoPlayer(uri, Modifier.fillMaxSize(), controlsBottomPadding = 128.dp)
             else AsyncImage(uri, null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
             IconButton(
                 onClick = onDismiss,
@@ -309,7 +318,8 @@ fun MediaViewer(uri: Uri, isVideo: Boolean, onDismiss: () -> Unit, actions: @Com
             Row(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                     .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f))))
-                    .navigationBarsPadding().padding(horizontal = 12.dp, vertical = 12.dp),
+                    // Dialogs don't always receive the navigation-bar inset, so keep a safe margin too.
+                    .navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 36.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 content = actions,
             )

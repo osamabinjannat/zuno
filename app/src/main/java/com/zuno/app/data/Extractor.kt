@@ -36,7 +36,7 @@ internal fun finalUrl(http: OkHttpClient, url: String, ua: String): String = run
 /**
  * Turns a pasted link into downloadable media. Tried in order:
  *  1. Direct media file (the URL itself serves video/image/audio).
- *  2. Built-in readers for public Instagram, TikTok, X, Bluesky and Pinterest posts (no server needed).
+ *  2. Built-in readers for public Instagram, TikTok, X, Facebook, Bluesky and Pinterest posts (no server needed).
  *  3. The media server set in Settings (optional; a cobalt-compatible API you host or may use).
  *  4. The page's public Open Graph tags (og:video / og:image).
  */
@@ -50,6 +50,7 @@ class Extractor(
     private val x = XExtractor(http)
     private val bluesky = BlueskyExtractor(http)
     private val pinterest = PinterestExtractor(http)
+    private val facebook = FacebookExtractor(http)
 
     /** Interruptible, so cancelling a fetch (Clear, a new link) also stops its network calls. */
     suspend fun resolve(url: String, quality: String): MediaInfo = runInterruptible(Dispatchers.IO) {
@@ -68,6 +69,7 @@ class Extractor(
             Platform.X -> x::resolve
             Platform.BLUESKY -> bluesky::resolve
             Platform.PINTEREST -> pinterest::resolve
+            Platform.FACEBOOK -> facebook::resolve
             else -> null
         }
         if (native != null) {
@@ -115,6 +117,10 @@ class Extractor(
             )
             cfg.apiUrl.isBlank() && platform == Platform.REDDIT -> throw ExtractException(
                 "Reddit blocks apps from reading posts directly. Add a media server in Settings to save from Reddit.",
+                needsSetup = true,
+            )
+            cfg.apiUrl.isBlank() && platform == Platform.SNAPCHAT -> throw ExtractException(
+                "Snapchat only opens its pages in a full web browser, so ZUNO can't read them directly. Add a media server in Settings to save public Spotlight and Story snaps.",
                 needsSetup = true,
             )
             cfg.apiUrl.isBlank() -> throw ExtractException(

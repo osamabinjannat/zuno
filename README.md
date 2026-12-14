@@ -6,7 +6,7 @@
   <a href="#build">Build it yourself</a>
 </p>
 
-ZUNO is a small, fast Android app for saving videos, photos and audio from **Instagram, TikTok, X, Pinterest, Bluesky and WhatsApp Status**, plus YouTube, Reddit and more with an optional media server. You paste a link or share it to ZUNO, and the file lands in your gallery. It needs no account and has no ads or tracking.
+ZUNO is a small, fast Android app for saving videos, photos and audio from **Instagram, TikTok, X, Facebook, Pinterest, Bluesky and WhatsApp Status**, plus YouTube, Reddit, Snapchat and more with an optional media server. You paste a link or share it to ZUNO, and the file lands in your gallery. It needs no account and has no ads or tracking.
 
 <p align="center">
   <img src="docs/assets/mockup-home.svg" width="23%" alt="Home screen">
@@ -39,10 +39,11 @@ Files are saved to `Movies/ZUNO`, `Pictures/ZUNO` and `Music/ZUNO`. The app is a
    - **Instagram:** public posts, reels and carousels from the public embed page, with Instagram's web API as a fallback. Stories, highlights and private accounts need a login, so ZUNO can't save them.
    - **TikTok:** public videos and photo slideshows from the post page. TikTok sometimes answers with a browser check instead; ZUNO says so and doesn't try to get around it.
    - **X:** original-size photos, videos and GIFs from public posts, through the data X serves for embedded tweets, with every MP4 quality X offers.
+   - **Facebook:** public videos and reels in HD or SD, from the video files Facebook's own page lists for its player. `fb.watch` and share links work. Videos that need a login can't be saved.
    - **Pinterest:** the full-size image, or the MP4 for video pins, from the schema.org data on the public pin page. `pin.it` short links work.
    - **Bluesky:** full-size photos and the original uploaded video, through Bluesky's open AT Protocol APIs.
-3. **Media server** (optional, in Settings): a [cobalt](https://github.com/imputnet/cobalt)-compatible API you host yourself or are allowed to use. It adds **YouTube**, **Reddit** and the other sites cobalt supports, and is a fallback when a platform blocks direct requests.
-   - ZUNO doesn't download YouTube by itself, since that means defeating YouTube's protection of its video streams. Reddit blocks apps from reading posts directly.
+3. **Media server** (optional, in Settings): a [cobalt](https://github.com/imputnet/cobalt)-compatible API you host yourself or are allowed to use. It adds **YouTube**, **Reddit**, **Snapchat** and the other sites cobalt supports, and is a fallback when a platform blocks direct requests.
+   - ZUNO doesn't download YouTube by itself, since that means defeating YouTube's protection of its video streams. Reddit blocks apps from reading posts directly, and Snapchat only serves its pages to full web browsers.
 4. **Public page data:** if a page exposes `og:video` or `og:image`, ZUNO can save that.
 
 The built-in readers depend on each site's current page format, so they can break when a site changes. Using them may go against the platforms' terms.
@@ -105,6 +106,6 @@ docs/                   Website, brand art and the mockup generator
 
 ## Credits and legal
 
-Instagram, TikTok, X, YouTube, Pinterest, Bluesky, Reddit and WhatsApp icons are from [Simple Icons](https://simpleicons.org) (CC0) and only show which platform a link belongs to. The trademarks belong to their owners; ZUNO isn't affiliated with any of these platforms. The WhatsApp Business mark is drawn from the WhatsApp outline.
+Instagram, TikTok, X, Facebook, YouTube, Pinterest, Bluesky, Reddit, Snapchat and WhatsApp icons are from [Simple Icons](https://simpleicons.org) (CC0) and only show which platform a link belongs to. The trademarks belong to their owners; ZUNO isn't affiliated with any of these platforms. The WhatsApp Business mark is drawn from the WhatsApp outline.
 
 ZUNO doesn't get around private accounts or DRM. Only save content you own or have permission to use.

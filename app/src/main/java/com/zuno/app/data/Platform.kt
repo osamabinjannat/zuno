@@ -10,6 +10,8 @@ enum class Platform(val label: String, val short: String, val color: Long) {
     PINTEREST("Pinterest", "P", 0xFFE60023),
     BLUESKY("Bluesky", "B", 0xFF1185FE),
     REDDIT("Reddit", "R", 0xFFFF4500),
+    FACEBOOK("Facebook", "FB", 0xFF0866FF),
+    SNAPCHAT("Snapchat", "SC", 0xFFFFFC00),
     WHATSAPP("WhatsApp", "WA", 0xFF25D366),
     DIRECT("Direct link", "↓", 0xFF7C5CFF),
     UNKNOWN("Link", "•", 0xFF6E6E82);
@@ -20,7 +22,7 @@ enum class Platform(val label: String, val short: String, val color: Long) {
 
         /** Known hosts pasted without "https://", e.g. "instagram.com/p/…" or "x.com/user/status/…". */
         private val bareRegex = Regex(
-            "(?<![\\w./:])((?:www\\.|m\\.|vm\\.|vt\\.|music\\.|old\\.)?(?:instagram\\.com|instagr\\.am|tiktok\\.com|x\\.com|twitter\\.com|youtube\\.com|youtu\\.be|pinterest\\.com|pin\\.it|bsky\\.app|reddit\\.com|redd\\.it)/[^\\s<>\"']+)",
+            "(?<![\\w./:])((?:www\\.|m\\.|vm\\.|vt\\.|music\\.|old\\.)?(?:instagram\\.com|instagr\\.am|tiktok\\.com|x\\.com|twitter\\.com|youtube\\.com|youtu\\.be|pinterest\\.com|pin\\.it|bsky\\.app|reddit\\.com|redd\\.it|facebook\\.com|fb\\.watch|snapchat\\.com)/[^\\s<>\"']+)",
             RegexOption.IGNORE_CASE,
         )
 
@@ -48,6 +50,8 @@ enum class Platform(val label: String, val short: String, val color: Long) {
                 isHost("pin.it") || host.startsWith("pinterest.") || host.contains(".pinterest.") -> PINTEREST
                 isHost("bsky.app") -> BLUESKY
                 isHost("reddit.com", "redd.it") -> REDDIT
+                isHost("facebook.com", "fb.watch", "fb.com") -> FACEBOOK
+                isHost("snapchat.com") -> SNAPCHAT
                 isHost("whatsapp.com", "wa.me") -> WHATSAPP
                 mediaExt.containsMatchIn(parsed.encodedPath) -> DIRECT
                 else -> UNKNOWN

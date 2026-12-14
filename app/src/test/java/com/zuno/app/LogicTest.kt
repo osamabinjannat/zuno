@@ -56,6 +56,10 @@ class LogicTest {
         assertEquals(Platform.BLUESKY, Platform.detect("https://bsky.app/profile/bsky.app/post/3n4dlnvtgi22g"))
         assertEquals(Platform.REDDIT, Platform.detect("https://www.reddit.com/r/videos/comments/abc/x/"))
         assertEquals(Platform.REDDIT, Platform.detect("https://redd.it/abc"))
+        assertEquals(Platform.FACEBOOK, Platform.detect("https://www.facebook.com/facebook/videos/10153231379946729/"))
+        assertEquals(Platform.FACEBOOK, Platform.detect("https://fb.watch/abc123/"))
+        assertEquals(Platform.FACEBOOK, Platform.detect("https://m.facebook.com/reel/123456789"))
+        assertEquals(Platform.SNAPCHAT, Platform.detect("https://www.snapchat.com/spotlight/W7_EDlXWTBiXAEEni"))
         assertEquals(Platform.UNKNOWN, Platform.detect("https://notyoutube.com/watch"))
     }
 
