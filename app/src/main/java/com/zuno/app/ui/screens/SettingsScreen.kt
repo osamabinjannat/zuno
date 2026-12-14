@@ -170,7 +170,7 @@ fun SettingsScreen() {
                     Text("Media server", style = MaterialTheme.typography.titleSmall, color = Z.Text)
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "Most people don't need this. If you run your own cobalt media server, or are allowed to use one, add it here. It adds YouTube, Reddit and Snapchat, and is a fallback when a site blocks ZUNO.",
+                        "Most people don't need this. If you run your own cobalt media server, or are allowed to use one, add it here. It adds TikTok, YouTube, Reddit and Snapchat, and is a fallback when a site blocks ZUNO.",
                         style = MaterialTheme.typography.bodySmall, color = Z.TextDim,
                     )
                     Spacer(Modifier.height(14.dp))

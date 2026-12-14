@@ -36,7 +36,8 @@ internal fun finalUrl(http: OkHttpClient, url: String, ua: String): String = run
 /**
  * Turns a pasted link into downloadable media. Tried in order:
  *  1. Direct media file (the URL itself serves video/image/audio).
- *  2. Built-in readers for public Instagram, TikTok, X, Facebook, Bluesky and Pinterest posts (no server needed).
+ *  2. Built-in readers for public Instagram, X, Facebook, Bluesky and Pinterest posts (no server needed).
+ *     TikTok is tried too, but it usually answers apps with a browser check.
  *  3. The media server set in Settings (optional; a cobalt-compatible API you host or may use).
  *  4. The page's public Open Graph tags (og:video / og:image).
  */
