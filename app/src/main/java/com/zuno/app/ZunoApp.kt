@@ -1,5 +1,6 @@
 package com.zuno.app
 
+import com.zuno.app.data.BatchQueue
 import android.app.Application
 import android.content.Context
 import coil.ImageLoader
@@ -52,6 +53,7 @@ class AppContainer(context: Context) {
     val updater = Updater(context, http, appScope)
     val saver = MediaSaver(context)
     val downloader = Downloader(http, saver, history, appScope, context.cacheDir) { DownloadService.start(context) }
+    val batch = BatchQueue(extractor, downloader, appScope) { DownloadService.start(context) }
 
     init {
         // 1.1.0 had an Instagram sign-in that was removed in 1.1.1. Delete anything it may have stored.

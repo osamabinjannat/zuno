@@ -1,5 +1,7 @@
 package com.zuno.app.ui.screens
 
+import com.zuno.app.data.BatchItem
+import com.zuno.app.data.MediaType
 import com.zuno.app.data.QUALITIES
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -19,10 +21,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class BatchStatus { WAITING, FETCHING, QUEUED, FAILED }
-
-/** One link in a multi-link paste. */
-data class BatchItem(val url: String, val platform: Platform, val status: BatchStatus = BatchStatus.WAITING, val message: String? = null)
 
 data class HomeState(
     val input: String = "",
@@ -74,7 +72,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         job?.cancel()
-        _state.update { it.copy(loading = true, error = null, batch = emptyList(), batchRunning = false) }
+        _state.update { it.copy(loading = true, error = null) }
         job = viewModelScope.launch {
             try {
                 val info = c.extractor.resolve(url, _state.value.quality)
@@ -92,6 +90,9 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private fun defaultQuality() = c.settings.state.value.quality
 
     init {
+        viewModelScope.launch {
+            c.batch.state.collect { b -> _state.update { it.copy(batch = b.items, batchRunning = b.running) } }
+        }
         // Follow the default quality when it's changed in Settings.
         viewModelScope.launch {
             c.settings.state.map { it.quality }.distinctUntilChanged().drop(1).collect { q -> _state.update { it.copy(quality = q) } }
@@ -116,62 +117,31 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setAudioOnly(on: Boolean) = _state.update { it.copy(audioOnly = on) }
 
-    /**
-     * Queue mode: fetches each pasted link in turn and queues everything it finds at the default
-     * quality. Links that fail are listed with the reason; the rest keep going.
-     */
+    /** Several links: handed to the app-wide queue, which keeps going if you leave ZUNO. */
     private fun queueBatch() {
         val links = _state.value.links
-        job?.cancel()
-        _state.update {
-            it.copy(
-                batch = links.map { u -> BatchItem(u, Platform.detect(u)) }, batchRunning = true,
-                info = null, error = null, loading = false,
-            )
-        }
-        job = viewModelScope.launch {
-          try {
-            links.forEachIndexed { i, url ->
-                setBatch(i) { it.copy(status = BatchStatus.FETCHING) }
-                try {
-                    val q = defaultQuality()
-                    val info = c.extractor.resolve(url, q)
-                    info.items.forEachIndexed { n, item -> c.downloader.enqueue(info, item.forQuality(q), n) }
-                    val count = info.items.size
-                    setBatch(i) { it.copy(status = BatchStatus.QUEUED, message = if (count == 1) "Queued" else "$count items queued") }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    setBatch(i) { it.copy(status = BatchStatus.FAILED, message = if (e is ExtractException) e.message else describeError(e)) }
-                }
-            }
-          } finally {
-            _state.update { it.copy(batchRunning = false) }
-          }
-        }
+        _state.update { it.copy(info = null, error = null, loading = false) }
+        c.batch.start(links, defaultQuality())
     }
 
-    private fun setBatch(i: Int, f: (BatchItem) -> BatchItem) =
-        _state.update { s -> s.copy(batch = s.batch.mapIndexed { n, b -> if (n == i) f(b) else b }) }
-
-    fun clearBatch() {
-        job?.cancel()
-        _state.update { HomeState(quality = defaultQuality()) }
-    }
+    fun clearBatch() = c.batch.clear()
 
     fun preview(i: Int) = _state.update { it.copy(previewIndex = i) }
 
     fun clear() {
         job?.cancel()
-        _state.update { HomeState(quality = defaultQuality()) }
+        _state.update { HomeState(quality = defaultQuality(), batch = it.batch, batchRunning = it.batchRunning) }
     }
 
     /** Queues the selected items. Returns how many were queued. */
     fun download(): Int {
         val s = _state.value
         val info = s.info ?: return 0
-        s.selected.sorted().forEach { c.downloader.enqueue(info, info.items[it].forQuality(s.quality), it, audioOnly = s.audioOnly) }
-        return s.selected.size
+        val audio = s.audioOnly && info.items.any { it.type == MediaType.VIDEO }
+        // Audio only saves each selected video's sound; photos in the selection are skipped.
+        val picked = s.selected.sorted().filter { !audio || info.items[it].type == MediaType.VIDEO }
+        picked.forEach { c.downloader.enqueue(info, info.items[it].forQuality(s.quality), it, audioOnly = audio) }
+        return picked.size
     }
 
     fun cancel(id: String) = c.downloader.cancel(id)

@@ -1,5 +1,7 @@
 package com.zuno.app.data
 
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -89,6 +91,16 @@ class Downloader(
         update(task.id) { if (it.state == TaskState.QUEUED) it.copy(state = TaskState.RUNNING) else it }
         try {
             if (job?.isActive == false) throw CancellationException()
+            if (asAudio) {
+                update(task.id) { it.copy(note = "Checking the sound…") }
+                val headers = mapOf("User-Agent" to BROWSER_UA) + item.headers
+                // The check reads the video's header over the network. It runs on its own so a slow
+                // server can't hold the download up: after 12 seconds the normal download goes ahead.
+                val check = scope.async(Dispatchers.IO) { AudioExtractor.probe(item.url, headers) }
+                val problem = withTimeoutOrNull(12_000) { check.await() }
+                if (problem != null) throw IOException(problem)
+                update(task.id) { it.copy(note = null) }
+            }
             val rb = Request.Builder().url(item.url).header("User-Agent", BROWSER_UA)
             item.headers.forEach { (k, v) -> rb.header(k, v) }
             val call = http.newCall(rb.build())

@@ -14,6 +14,30 @@ import java.nio.ByteBuffer
  */
 object AudioExtractor {
 
+    /**
+     * Reads only the start of a remote video to see whether its sound can be saved, so a whole
+     * video isn't downloaded for nothing. Returns a reason it can't, or null when it can (or when
+     * the check itself couldn't run, in which case the normal download decides).
+     */
+    fun probe(url: String, headers: Map<String, String>): String? {
+        val extractor = MediaExtractor()
+        return try {
+            extractor.setDataSource(url, headers)
+            val mimes = (0 until extractor.trackCount).mapNotNull { extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME) }
+            val audio = mimes.filter { it.startsWith("audio/") }
+            when {
+                mimes.isEmpty() -> null
+                audio.isEmpty() -> "This video has no sound"
+                MediaFormat.MIMETYPE_AUDIO_AAC !in audio -> "This video's sound format can't be saved as audio only"
+                else -> null
+            }
+        } catch (e: Exception) {
+            null
+        } finally {
+            runCatching { extractor.release() }
+        }
+    }
+
     fun extract(video: File, output: File) {
         val extractor = MediaExtractor()
         try {

@@ -1,5 +1,6 @@
 package com.zuno.app
 
+import kotlinx.coroutines.flow.combine
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -31,7 +32,8 @@ import kotlinx.coroutines.launch
 class DownloadService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var started = false
-    private val seen = mutableSetOf<String>()
+    /** Tasks that had already ended before this run began; everything else belongs to this run. */
+    private val before = mutableSetOf<String>()
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -41,16 +43,17 @@ class DownloadService : Service() {
         if (!started) {
             started = true
             createChannels(this)
+            before += downloader.tasks.value.filterNot { it.active }.map { it.id }
             val active = downloader.tasks.value.filter { it.active }
             ServiceCompat.startForeground(
                 this, PROGRESS_ID, progressNotification(active),
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0,
             )
             scope.launch {
-                downloader.tasks.collect { tasks ->
+                // Stays in the foreground while a pasted list is still being fetched, too.
+                combine(downloader.tasks, container.batch.state) { t, b -> t to b.running }.collect { (tasks, batching) ->
                     val running = tasks.filter { it.active }
-                    seen += running.map { it.id }
-                    if (running.isEmpty()) {
+                    if (running.isEmpty() && !batching) {
                         finish(tasks)
                     } else {
                         notifySafely(PROGRESS_ID, progressNotification(running))
@@ -63,12 +66,12 @@ class DownloadService : Service() {
     }
 
     private fun finish(tasks: List<DownloadTask>) {
-        val mine = tasks.filter { it.id in seen }
+        val mine = tasks.filter { it.id !in before }
         val done = mine.count { it.state == TaskState.DONE }
         val failed = mine.count { it.state == TaskState.FAILED }
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         if (done + failed > 0) notifySafely(SUMMARY_ID, summaryNotification(done, failed, mine))
-        seen.clear()
+        before += tasks.map { it.id }
         started = false
         stopSelf()
     }
