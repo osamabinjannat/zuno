@@ -1,5 +1,6 @@
 package com.zuno.app.data
 
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -43,18 +44,20 @@ class Extractor(
     private val http: OkHttpClient,
     private val settings: SettingsStore,
     cookies: MemoryCookieJar,
+    instagramAccount: InstagramAccount,
 ) {
-    private val instagram = InstagramExtractor(http, cookies)
+    private val instagram = InstagramExtractor(http, cookies, instagramAccount)
     private val tiktok = TikTokExtractor(http, cookies)
     private val x = XExtractor(http)
 
-    suspend fun resolve(url: String, quality: String): MediaInfo = withContext(Dispatchers.IO) {
+    /** Interruptible, so cancelling a fetch (Clear, a new link) also stops its network calls. */
+    suspend fun resolve(url: String, quality: String): MediaInfo = runInterruptible(Dispatchers.IO) {
         val platform = Platform.detect(url)
         if (platform == Platform.WHATSAPP) {
             throw ExtractException("WhatsApp links can't be downloaded. Open the Status tab to save statuses you've viewed on this phone.")
         }
         if (platform == Platform.DIRECT || platform == Platform.UNKNOWN) {
-            probeDirect(url)?.let { return@withContext it }
+            probeDirect(url)?.let { return@runInterruptible it }
         }
 
         var nativeError: ExtractException? = null
@@ -66,7 +69,7 @@ class Extractor(
         }
         if (native != null) {
             try {
-                return@withContext native(url)
+                return@runInterruptible native(url)
             } catch (e: ExtractException) {
                 if (e.definitive) throw e
                 nativeError = e
@@ -81,11 +84,13 @@ class Extractor(
         var apiError: String? = null
         if (cfg.apiUrl.isNotBlank()) {
             try {
-                return@withContext viaApi(url, platform, quality, cfg)
+                return@runInterruptible viaApi(url, platform, quality, cfg)
             } catch (e: ExtractException) {
                 apiError = e.message
             } catch (e: IOException) {
                 apiError = "Couldn't reach your media server. Check the address in Settings."
+            } catch (e: IllegalArgumentException) {
+                apiError = "The media server address in Settings isn't valid. It should start with https://"
             }
         }
 
@@ -95,7 +100,7 @@ class Extractor(
             if (apiError == null && nativeError == null) throw ExtractException("Network error: couldn't open this link. Check your connection.")
             null
         }
-        og?.let { return@withContext it }
+        og?.let { return@runInterruptible it }
 
         when {
             nativeError != null -> throw nativeError
@@ -118,8 +123,10 @@ class Extractor(
         http.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) return null
             val ct = resp.header("Content-Type")?.lowercase().orEmpty()
-            val type = typeFromMime(ct) ?: return null
             val name = url.toHttpUrlOrNull()?.pathSegments?.lastOrNull()?.takeIf { it.contains('.') }
+            // Many file hosts send a generic type; then trust the file extension.
+            val generic = ct.isBlank() || ct.startsWith("application/octet-stream") || ct.startsWith("binary/")
+            val type = typeFromMime(ct) ?: (if (generic) name?.let(::typeFromName) else null) ?: return null
             val thumb = if (type == MediaType.IMAGE) url else null
             MediaInfo(url, Platform.DIRECT, name, thumb, listOf(MediaItem(url, type, thumb, name)), false, "Direct file")
         }
@@ -234,7 +241,9 @@ class Extractor(
             image != null -> listOf(MediaItem(image, MediaType.IMAGE, image))
             else -> return null
         }
-        return MediaInfo(url, platform, title, image, items, false, "Public page")
+        // On video-first platforms a page image is usually just the cover, so say so.
+        val coverOnly = video == null && platform in setOf(Platform.INSTAGRAM, Platform.TIKTOK, Platform.X)
+        return MediaInfo(url, platform, title, image, items, false, if (coverOnly) "public page (cover image only)" else "Public page")
     }
 
     companion object {

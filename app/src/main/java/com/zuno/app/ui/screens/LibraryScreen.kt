@@ -1,5 +1,6 @@
 package com.zuno.app.ui.screens
 
+import androidx.compose.material.icons.rounded.MusicNote
 import com.zuno.app.ui.components.Mascot
 import com.zuno.app.ui.components.Mood
 import com.zuno.app.ui.components.LocalNavInset
@@ -165,6 +166,7 @@ fun LibraryScreen(vm: LibraryViewModel) {
                                     .background(Z.SurfaceHigh).clickable { viewing = r },
                             ) {
                                 AsyncImage(r.uri, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                                if (r.isAudio) Icon(Icons.Rounded.MusicNote, "Audio", tint = Z.Violet, modifier = Modifier.align(Alignment.Center).size(36.dp))
                                 if (r.isVideo) {
                                     Icon(
                                         Icons.Rounded.PlayArrow, "Video", tint = Color.White,
@@ -192,7 +194,7 @@ fun LibraryScreen(vm: LibraryViewModel) {
     }
 
     viewing?.let { r ->
-        MediaViewer(r.uri, r.isVideo, onDismiss = { viewing = null }) {
+        MediaViewer(r.uri, r.isPlayable, onDismiss = { viewing = null }) {
             ViewerAction(Icons.Rounded.Share, "Share", onClick = { ctx.shareMedia(r.uri, r.mime) })
             ViewerAction(Icons.Rounded.OpenInNew, "Open", onClick = { ctx.openMedia(r.uri, r.mime) })
             ViewerAction(Icons.Rounded.Delete, "Delete", onClick = { delete(r); viewing = null })
@@ -221,6 +223,7 @@ private fun HistoryRow(r: DownloadRecord, onOpen: () -> Unit, onDelete: () -> Un
             Box(Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)).background(Z.SurfaceHigh)) {
                 AsyncImage(r.uri, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 if (r.isVideo) Icon(Icons.Rounded.PlayArrow, null, tint = Color.White, modifier = Modifier.align(Alignment.Center))
+                if (r.isAudio) Icon(Icons.Rounded.MusicNote, null, tint = Z.Violet, modifier = Modifier.align(Alignment.Center))
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {

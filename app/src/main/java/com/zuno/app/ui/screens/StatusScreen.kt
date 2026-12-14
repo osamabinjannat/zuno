@@ -103,6 +103,7 @@ fun StatusAppBadge(app: StatusApp, size: Dp) {
 fun StatusScreen(vm: StatusViewModel) {
     val s by vm.state.collectAsStateWithLifecycle()
     val saved by vm.savedUris.collectAsStateWithLifecycle()
+    val saving by vm.saving.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
     val storageGate = rememberStorageGate()
     var viewing by remember { mutableStateOf<StatusItem?>(null) }
@@ -178,6 +179,7 @@ fun StatusScreen(vm: StatusViewModel) {
                                 StatusTile(
                                     item = item,
                                     saved = item.uri.toString() in saved,
+                                    busy = item.uri.toString() in saving,
                                     onClick = { viewing = item },
                                     onSave = { storageGate { vm.save(item) } },
                                     modifier = Modifier.animateItem(),
@@ -249,7 +251,7 @@ private fun AppSwitcher(s: StatusState, onSelect: (StatusApp) -> Unit, modifier:
 }
 
 @Composable
-private fun StatusTile(item: StatusItem, saved: Boolean, onClick: () -> Unit, onSave: () -> Unit, modifier: Modifier = Modifier) {
+private fun StatusTile(item: StatusItem, saved: Boolean, busy: Boolean, onClick: () -> Unit, onSave: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier.aspectRatio(0.72f).clip(RoundedCornerShape(16.dp)).background(Z.SurfaceHigh).clickable(onClick = onClick),
     ) {
@@ -268,10 +270,11 @@ private fun StatusTile(item: StatusItem, saved: Boolean, onClick: () -> Unit, on
         Box(
             Modifier.align(Alignment.BottomEnd).padding(6.dp).size(34.dp).clip(CircleShape)
                 .then(if (saved) Modifier.background(Z.Mint) else Modifier.background(Z.brandBrush))
-                .clickable(enabled = !saved, onClick = onSave),
+                .clickable(enabled = !saved && !busy, onClick = onSave),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(if (saved) Icons.Rounded.CheckCircle else Icons.Rounded.Download, if (saved) "Saved" else "Save", tint = Color.White, modifier = Modifier.size(18.dp))
+            if (busy) CircularProgressIndicator(Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp)
+            else Icon(if (saved) Icons.Rounded.CheckCircle else Icons.Rounded.Download, if (saved) "Saved" else "Save", tint = Color.White, modifier = Modifier.size(18.dp))
         }
     }
 }

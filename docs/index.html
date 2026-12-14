@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZUNO · Your media. Your way.</title>
+<meta name="description" content="ZUNO is a free, lightweight Android app for saving videos and photos from Instagram, TikTok, X and WhatsApp Status.">
+<meta property="og:title" content="ZUNO · Your media. Your way.">
+<meta property="og:description" content="Save videos and photos from Instagram, TikTok, X and WhatsApp Status. No account, no tracking.">
+<meta property="og:image" content="assets/banner.svg">
+<meta name="theme-color" content="#0A0A0F">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #0A0A0F; --surface: #13131B; --high: #1B1B26; --outline: #262633;
+    --text: #F4F4F8; --dim: #9A9AAE; --violet: #7C5CFF; --pink: #FF4D8D; --amber: #FFB547; --mint: #3DDC97;
+    --brand: linear-gradient(100deg, var(--violet), var(--pink) 55%, var(--amber));
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.6 Inter, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-image:
+      radial-gradient(900px 600px at 10% -10%, rgba(124, 92, 255, .22), transparent 70%),
+      radial-gradient(700px 500px at 100% 10%, rgba(255, 77, 141, .12), transparent 70%);
+    background-repeat: no-repeat;
+  }
+  a { color: inherit; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+  nav { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+  .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+  .brand img { width: 40px; height: 40px; }
+  .brand b { font-size: 22px; letter-spacing: 3px; font-weight: 900; background: var(--brand); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  nav .links { display: flex; gap: 22px; font-size: 15px; }
+  nav .links a { color: var(--dim); text-decoration: none; }
+  nav .links a:hover { color: var(--text); }
+
+  .hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; padding: 40px 0 80px; }
+  .eyebrow { display: inline-flex; gap: 8px; align-items: center; padding: 6px 14px; border-radius: 99px; background: var(--high); border: 1px solid var(--outline); color: var(--dim); font-size: 14px; }
+  .eyebrow i { width: 8px; height: 8px; border-radius: 50%; background: var(--mint); }
+  h1 { font-size: clamp(40px, 6vw, 68px); line-height: 1.05; margin: 20px 0 18px; letter-spacing: -1.5px; }
+  h1 span { background: var(--brand); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lead { color: var(--dim); font-size: 19px; max-width: 520px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 14px; margin: 30px 0 22px; }
+  .btn { display: inline-flex; align-items: center; gap: 10px; padding: 15px 26px; border-radius: 18px; font-weight: 600; text-decoration: none; transition: transform .15s, box-shadow .15s; }
+  .btn.primary { background: var(--brand); color: #fff; box-shadow: 0 10px 30px -10px rgba(255, 77, 141, .6); }
+  .btn.ghost { border: 1px solid var(--outline); background: var(--surface); }
+  .btn:hover { transform: translateY(-2px); }
+  .platforms { display: flex; gap: 10px; align-items: center; color: var(--dim); font-size: 14px; }
+  .platforms span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 12px; background: var(--high); }
+  .platforms em { width: 10px; height: 10px; border-radius: 50%; }
+
+  .stage { position: relative; display: flex; justify-content: center; }
+  .stage .phone { width: min(330px, 80vw); filter: drop-shadow(0 30px 60px rgba(124, 92, 255, .35)); animation: float 6s ease-in-out infinite; }
+  .stage .buddy { position: absolute; width: 120px; left: -10px; bottom: 40px; cursor: pointer; animation: bob 3.2s ease-in-out infinite; }
+  .stage .buddy.hop { animation: hop .6s ease-out; }
+  .bubble { position: absolute; left: 90px; bottom: 165px; background: var(--high); border: 1px solid var(--outline); padding: 10px 14px; border-radius: 16px; font-size: 14px; max-width: 220px; opacity: 0; transform: translateY(6px); transition: .3s; pointer-events: none; }
+  .bubble.show { opacity: 1; transform: none; }
+  @keyframes float { 50% { transform: translateY(-14px); } }
+  @keyframes bob { 50% { transform: translateY(-8px) rotate(-3deg); } }
+  @keyframes hop { 40% { transform: translateY(-40px) scale(1.08); } 100% { transform: none; } }
+
+  section { padding: 70px 0; }
+  h2 { font-size: clamp(30px, 4vw, 42px); margin: 0 0 12px; letter-spacing: -.5px; }
+  .sub { color: var(--dim); margin: 0 0 40px; max-width: 620px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .card { background: var(--surface); border: 1px solid var(--outline); border-radius: 24px; padding: 26px; }
+  .card .ic { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 22px; background: var(--high); margin-bottom: 16px; }
+  .card h3 { margin: 0 0 6px; font-size: 18px; }
+  .card p { margin: 0; color: var(--dim); font-size: 15px; }
+  .new { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--brand); color: #fff; vertical-align: middle; margin-left: 6px; }
+
+  .shots { display: flex; gap: 16px; overflow-x: auto; padding: 10px 4px 26px; scroll-snap-type: x mandatory; }
+  .shots figure { margin: 0; flex: 0 0 248px; scroll-snap-align: center; text-align: center; }
+  .shots img { width: 100%; filter: drop-shadow(0 20px 40px rgba(0, 0, 0, .5)); }
+  .shots figcaption { color: var(--dim); font-size: 14px; margin-top: 8px; }
+
+  .steps { counter-reset: s; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .steps .card::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--brand); font-weight: 700; margin-bottom: 14px; }
+
+  .download { text-align: center; background: var(--surface); border: 1px solid var(--outline); border-radius: 32px; padding: 56px 24px; position: relative; overflow: hidden; }
+  .download::before { content: ""; position: absolute; inset: 0; background: radial-gradient(500px 260px at 50% 0, rgba(124, 92, 255, .25), transparent 70%); }
+  .download > * { position: relative; }
+  .download img { width: 90px; }
+  .download small { display: block; color: var(--dim); margin-top: 16px; }
+
+  details { background: var(--surface); border: 1px solid var(--outline); border-radius: 18px; padding: 18px 22px; margin-bottom: 12px; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { color: var(--dim); margin: 12px 0 0; }
+
+  footer { border-top: 1px solid var(--outline); padding: 34px 0 50px; color: var(--dim); font-size: 14px; }
+  footer .row { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; text-align: center; }
+    .lead { margin: 0 auto; }
+    .cta, .platforms { justify-content: center; flex-wrap: wrap; }
+    .grid, .steps { grid-template-columns: 1fr; }
+    nav .links a:not(.gh) { display: none; }
+    .stage .buddy { left: 0; width: 90px; }
+    .bubble { left: 60px; bottom: 130px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="brand" href="#"><img src="assets/logo.svg" alt=""><b>ZUNO</b></a>
+    <div class="links">
+      <a href="#features">Features</a>
+      <a href="#screens">Screens</a>
+      <a href="#faq">FAQ</a>
+      <a class="gh" href="https://github.com/osamabinjannat/zuno">GitHub</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div>
+      <span class="eyebrow"><i></i>Free for Android · No account needed</span>
+      <h1>Your media.<br><span>Your way.</span></h1>
+      <p class="lead">ZUNO saves videos, photos and audio from Instagram, TikTok, X and WhatsApp Status straight to your gallery. Paste a link or share it to ZUNO, and it's saved in one tap.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/osamabinjannat/zuno/releases/latest">⬇ Download the APK</a>
+        <a class="btn ghost" href="https://github.com/osamabinjannat/zuno">View on GitHub</a>
+      </div>
+      <div class="platforms">
+        <span><em style="background:#E1306C"></em>Instagram</span>
+        <span><em style="background:#FE2C55"></em>TikTok</span>
+        <span><em style="background:#fff"></em>X</span>
+        <span><em style="background:#25D366"></em>WhatsApp</span>
+      </div>
+    </div>
+    <div class="stage">
+      <img class="phone" src="assets/mockup-home.svg" alt="ZUNO home screen with a fetched Instagram video">
+      <img class="buddy" id="buddy" src="assets/mascot.svg" alt="Zuno the mascot" title="Tap me">
+      <div class="bubble" id="bubble">Hi, I'm Zuno!</div>
+    </div>
+  </header>
+
+  <section id="features">
+    <h2>Everything you need, nothing you don't</h2>
+    <p class="sub">A 2 MB app, a dark design that's easy on the eyes, and no sign-up, ads or tracking.</p>
+    <div class="grid">
+      <div class="card"><div class="ic">🔗</div><h3>Paste and go</h3><p>ZUNO spots the platform as soon as you paste, offers to fetch links you've just copied, and opens straight from the share menu.</p></div>
+      <div class="card"><div class="ic">🎚️</div><h3>Pick your quality</h3><p>Preview before saving, choose Best, 1080p, 720p and more, and pick the items you want from carousels.</p></div>
+      <div class="card"><div class="ic">💬</div><h3>WhatsApp Status</h3><p>Save statuses you've already viewed, from WhatsApp and WhatsApp Business, kept apart so you always know which is which.</p></div>
+      <div class="card"><div class="ic">📥</div><h3>Background downloads<span class="new">NEW</span></h3><p>Leave the app while files save. A notification shows progress and tells you when everything's in your gallery.</p></div>
+      <div class="card"><div class="ic">📋</div><h3>Several links at once<span class="new">NEW</span></h3><p>Paste a whole list of links and ZUNO queues them all, three downloads at a time.</p></div>
+      <div class="card"><div class="ic">🎵</div><h3>Audio only<span class="new">NEW</span></h3><p>Keep just the sound from a video, saved as an audio file in your Music folder.</p></div>
+      <div class="card"><div class="ic">🔐</div><h3>Optional Instagram sign-in<span class="new">NEW</span></h3><p>Off by default. Sign in on Instagram's own page to save stories and highlights. The session is encrypted on your phone and one tap signs you out.</p></div>
+      <div class="card"><div class="ic">🔔</div><h3>Update alerts<span class="new">NEW</span></h3><p>ZUNO checks for new versions and installs them for you, so you're never stuck on an old one.</p></div>
+      <div class="card"><div class="ic">✨</div><h3>Meet Zuno</h3><p>A small mascot who reacts to what you do. It cheers when a save finishes. Tap it five times and see what happens.</p></div>
+    </div>
+  </section>
+
+  <section id="screens">
+    <h2>A closer look</h2>
+    <p class="sub">Illustrations of the app's screens. The pictures in them are placeholders.</p>
+    <div class="shots">
+      <figure><img src="assets/mockup-home.svg" alt="Home screen"><figcaption>Home: paste, preview, save</figcaption></figure>
+      <figure><img src="assets/mockup-status.svg" alt="Status screen"><figcaption>Status: WhatsApp and Business</figcaption></figure>
+      <figure><img src="assets/mockup-library.svg" alt="Library screen"><figcaption>Library: everything you've saved</figcaption></figure>
+      <figure><img src="assets/mockup-settings.svg" alt="Settings screen"><figcaption>Settings: account and updates</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>How it works</h2>
+    <p class="sub">Three steps, about five seconds.</p>
+    <div class="steps">
+      <div class="card"><h3>Copy a link</h3><p>In Instagram, TikTok or X, tap Share → Copy link. Or Share → ZUNO to skip the next step.</p></div>
+      <div class="card"><h3>Open ZUNO</h3><p>It sees the link on your clipboard and offers to fetch it. Choose the quality, or audio only.</p></div>
+      <div class="card"><h3>Tap Download</h3><p>Done. Find it in your gallery under ZUNO, or in the app's Library.</p></div>
+    </div>
+  </section>
+
+  <section id="download">
+    <div class="download">
+      <img src="assets/mascot-excited.svg" alt="">
+      <h2>Get ZUNO</h2>
+      <p class="sub" style="margin:0 auto 26px">For Android 8.0 and newer. About 2 MB.</p>
+      <a class="btn primary" href="https://github.com/osamabinjannat/zuno/releases/latest">⬇ Download the latest APK</a>
+      <small>Open the file on your phone and allow "Install unknown apps" when asked.</small>
+    </div>
+  </section>
+
+  <section id="faq">
+    <h2>Questions</h2>
+    <details><summary>Is ZUNO on Google Play?</summary><p>No. Download the APK from the GitHub releases page. ZUNO tells you inside the app when a new version is out.</p></details>
+    <details><summary>Do I need an account?</summary><p>No. Public posts work without one. Signing in to Instagram is optional and only needed for stories and highlights.</p></details>
+    <details><summary>Why can't I save a private post?</summary><p>Private posts are only shared with the owner's followers. ZUNO saves public posts, or posts your own signed-in Instagram account can already see.</p></details>
+    <details><summary>Where do my files go?</summary><p>Videos go to Movies/ZUNO, photos to Pictures/ZUNO and audio to Music/ZUNO. They show up in your gallery and music apps.</p></details>
+    <details><summary>Does ZUNO collect my data?</summary><p>No. There are no ads, analytics or servers of ours. Your history and any Instagram session stay on your phone, and are left out of backups.</p></details>
+  </section>
+
+  <footer>
+    <div class="row">
+      <span>© ZUNO · Your media. Your way.</span>
+      <span>Only save content you own or have permission to use, and respect each platform's terms. ZUNO isn't affiliated with Instagram, TikTok, X or WhatsApp.</span>
+    </div>
+  </footer>
+</div>
+<script>
+  const buddy = document.getElementById('buddy'), bubble = document.getElementById('bubble');
+  const lines = ["Hi, I'm Zuno!", "Paste a link and I'll fetch it.", "Share to ZUNO from any app.", "Audio only? I can do that too.", "Wheee! ✨"];
+  let i = 0, t;
+  buddy.addEventListener('click', () => {
+    buddy.classList.remove('hop'); void buddy.offsetWidth; buddy.classList.add('hop');
+    buddy.src = 'assets/mascot-excited.svg';
+    bubble.textContent = lines[i++ % lines.length]; bubble.classList.add('show');
+    clearTimeout(t);
+    t = setTimeout(() => { bubble.classList.remove('show'); buddy.src = 'assets/mascot.svg'; }, 2600);
+  });
+  setTimeout(() => { bubble.classList.add('show'); t = setTimeout(() => bubble.classList.remove('show'), 2600); }, 900);
+</script>
+</body>
+</html>

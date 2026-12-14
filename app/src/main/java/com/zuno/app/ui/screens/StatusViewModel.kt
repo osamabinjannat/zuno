@@ -1,5 +1,8 @@
 package com.zuno.app.ui.screens
 
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 import android.app.Application
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -12,10 +15,8 @@ import com.zuno.app.container
 import com.zuno.app.data.DownloadRecord
 import com.zuno.app.data.Platform
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -75,8 +76,13 @@ class StatusViewModel(private val app: Application) : AndroidViewModel(app) {
     private val resolver = app.contentResolver
     private val _state = MutableStateFlow(StatusState())
     val state = _state.asStateFlow()
-    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
-    val messages = _messages.asSharedFlow()
+    // A channel keeps messages until the screen is back to show them (e.g. "Saved" after switching tabs).
+    private val _messages = Channel<String>(Channel.BUFFERED)
+    val messages = _messages.receiveAsFlow()
+    private var refreshJob: Job? = null
+    /** Statuses being saved right now, so a double tap doesn't save two copies. */
+    private val _saving = MutableStateFlow<Set<String>>(emptySet())
+    val saving = _saving.asStateFlow()
     private var picked = false
 
     val savedUris = c.history.items
@@ -87,7 +93,9 @@ class StatusViewModel(private val app: Application) : AndroidViewModel(app) {
     fun selectApp(a: StatusApp) { picked = true; _state.update { it.copy(app = a) } }
 
     fun refresh() {
-        viewModelScope.launch(Dispatchers.IO) {
+        // Only the newest refresh may publish, so a slow old one can't bring back stale data.
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch(Dispatchers.IO) {
             val installed = StatusApp.entries.filter { isInstalled(it.pkg) }.toSet()
             val sources = resolver.persistedUriPermissions
                 .filter { it.isReadPermission && DocumentsContract.isTreeUri(it.uri) }
@@ -112,13 +120,13 @@ class StatusViewModel(private val app: Application) : AndroidViewModel(app) {
         try {
             resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         } catch (e: SecurityException) {
-            _messages.tryEmit("Couldn't get access to that folder")
+            _messages.trySend("Couldn't get access to that folder")
             return
         }
         val id = DocumentsContract.getTreeDocumentId(uri)
         when {
-            !id.contains(".Statuses") -> _messages.tryEmit("Tip: pick the folder named .Statuses inside ${expected.folderName}/Media")
-            appFor(uri) != expected -> _messages.tryEmit("That's the ${appFor(uri).label} folder, so it was added there")
+            !id.contains(".Statuses") -> _messages.trySend("Tip: pick the folder named .Statuses inside ${expected.folderName}/Media")
+            appFor(uri) != expected -> _messages.trySend("That's the ${appFor(uri).label} folder, so it was added there")
         }
         picked = true
         _state.update { it.copy(app = appFor(uri)) }
@@ -133,6 +141,9 @@ class StatusViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun save(item: StatusItem) {
+        val key = item.uri.toString()
+        if (key in _saving.value) return
+        _saving.update { it + key }
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 var size = 0L
@@ -148,9 +159,11 @@ class StatusViewModel(private val app: Application) : AndroidViewModel(app) {
                         mediaUri = saved.toString(), mime = item.mime, size = size, createdAt = System.currentTimeMillis(),
                     )
                 )
-                _messages.emit("Saved to gallery")
+                _messages.send("Saved to gallery")
             } catch (e: Exception) {
-                _messages.emit("Couldn't save: ${e.message}")
+                _messages.send("Couldn't save: ${e.message}")
+            } finally {
+                _saving.update { it - key }
             }
         }
     }

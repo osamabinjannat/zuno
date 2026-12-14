@@ -60,6 +60,9 @@ data class DownloadRecord(
 ) {
     val uri: Uri get() = Uri.parse(mediaUri)
     val isVideo: Boolean get() = mime.startsWith("video")
+    val isAudio: Boolean get() = mime.startsWith("audio")
+    /** Video or audio: opens in the player rather than as an image. */
+    val isPlayable: Boolean get() = isVideo || isAudio
 }
 
 enum class TaskState { QUEUED, RUNNING, DONE, FAILED, CANCELLED }
@@ -76,6 +79,8 @@ data class DownloadTask(
     val error: String? = null,
     val resultUri: Uri? = null,
     val mime: String? = null,
+    /** A short status shown instead of the byte count, e.g. "Extracting audio…". */
+    val note: String? = null,
 ) {
     val progress: Float get() = if (total > 0) (bytes.toFloat() / total).coerceIn(0f, 1f) else -1f
     val active: Boolean get() = state == TaskState.QUEUED || state == TaskState.RUNNING

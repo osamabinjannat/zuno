@@ -1,39 +1,65 @@
-# ZUNO
+<p align="center"><img src="docs/assets/banner.svg" alt="ZUNO: Your media. Your way." width="100%"></p>
 
-**Your media. Your way.**
+<p align="center">
+  <a href="https://github.com/osamabinjannat/zuno/releases/latest"><b>⬇ Download the APK</b></a> ·
+  <a href="https://osamabinjannat.github.io/zuno/">Website</a> ·
+  <a href="#build">Build it yourself</a>
+</p>
 
-ZUNO is a lightweight native Android app (Kotlin and Jetpack Compose) for saving media from Instagram, TikTok, X and WhatsApp Status. You don't need an account or login.
+ZUNO is a small, fast Android app for saving videos, photos and audio from **Instagram, TikTok, X and WhatsApp Status**. You paste a link or share it to ZUNO, and the file lands in your gallery. It needs no account and has no ads or tracking.
+
+<p align="center">
+  <img src="docs/assets/mockup-home.svg" width="23%" alt="Home screen">
+  <img src="docs/assets/mockup-status.svg" width="23%" alt="Status screen">
+  <img src="docs/assets/mockup-library.svg" width="23%" alt="Library screen">
+  <img src="docs/assets/mockup-settings.svg" width="23%" alt="Settings screen">
+</p>
+<p align="center"><sub>Illustrations of the app's screens, with placeholder pictures. Regenerate them with <code>python docs/mockups/generate.py</code>.</sub></p>
 
 ## Features
-- **Paste or share a link.** ZUNO detects the platform automatically. You can also tap **Share → ZUNO** in any app.
-- **Preview** the video or photos inline, pick a **quality** (Best/1080p/720p/480p/360p), and choose which items to save from carousels.
-- **One-tap download** with live progress and cancel. Files go into the shared gallery:
-  - Videos → `Movies/ZUNO`
-  - Photos → `Pictures/ZUNO`
-  - Audio → `Music/ZUNO`
-- **WhatsApp Status saver.** You grant read-only access to the `.Statuses` folder once, then save photo and video statuses you've already viewed. WhatsApp and WhatsApp Business each have their own section and are connected separately.
-- **Library** with a gallery grid and a history list. From there you can view, share, open with another app, copy the source link, or delete.
-- Dark theme, smooth animations, about 1.5 MB release APK, Android 8.0+ (API 26).
 
-- **Zuno, the mascot.** An animated character that reacts to what the app is doing (fetching, errors, finished downloads) and hops when tapped.
+| | |
+|---|---|
+| 🔗 **Paste or share** | Platform is detected as you paste. ZUNO offers to fetch a link you've just copied, and **Share → ZUNO** works from any app. |
+| 🎚️ **Preview and quality** | Watch before saving, pick Best/1080p/720p/480p/360p (or the exact sizes X offers), and choose items from carousels. |
+| 📋 **Several links at once** | Paste a list of links and ZUNO queues them all, up to three downloads at a time. |
+| 🎵 **Audio only** | Keep only a video's sound, saved as an `.m4a` in `Music/ZUNO`. Uses Android's built-in tools, so it adds nothing to the app size. |
+| 📥 **Background downloads** | Downloads keep going when you leave the app, with a progress notification, a **Cancel all** action and a "saved" summary. |
+| 💬 **WhatsApp Status** | Save statuses you've already viewed. WhatsApp and WhatsApp Business are separate and connected separately, read-only. |
+| 🔐 **Instagram sign-in (optional)** | Off by default. After a clear warning, you sign in on Instagram's own page to save stories, highlights and posts your account can see. The session is encrypted with the Android Keystore and one tap signs out. |
+| 🔔 **Update check** | ZUNO checks GitHub Releases twice a day (you can turn it off), shows what's new, and downloads and installs the update. |
+| 🖼️ **Library** | Gallery grid and history list. View, share, open with another app, copy the source link, or delete. |
+| ✨ **Zuno the mascot** | Reacts to what you do, talks in speech bubbles, cheers when a save finishes, and does a flip if you tap it five times. |
+
+Files are saved to `Movies/ZUNO`, `Pictures/ZUNO` and `Music/ZUNO`. The app is about 2 MB and runs on Android 8.0 (API 26) and newer.
 
 ## How links are resolved
-1. **Direct media URLs** (`.mp4`, `.jpg`, …) download straight away.
-2. **Built-in readers, no server needed:**
-   - *Instagram:* public posts, reels and carousels, read from the post's public embed page, with Instagram's public web GraphQL query as a fallback.
-   - *TikTok:* public videos and photo slideshows, read from the post page's data. TikTok sometimes shows a browser check (bot protection) instead of the page. ZUNO doesn't try to get around it. It says so and suggests a media server.
-   - *X (Twitter):* photos (original size), videos and GIFs from public posts, read from X's public embed data (the endpoint behind embedded tweets). Videos offer every MP4 quality X provides. Protected accounts and posts marked sensitive aren't available this way.
-3. **Media server** (optional, Settings): a [cobalt](https://github.com/imputnet/cobalt)-compatible API that **you host or are authorised to use**. It's a fallback for when a platform blocks direct requests.
-4. **Public page metadata.** If a page exposes `og:video`/`og:image` publicly, ZUNO can save that.
 
-The built-in readers rely on each site's current page format and may break when it changes. They also go against the platforms' terms of use.
+1. **Direct media links** (`.mp4`, `.jpg`, …) download straight away.
+2. **Built-in readers** (no server needed):
+   - **Instagram:** public posts, reels and carousels from the public embed page, with Instagram's web API as a fallback. When you're signed in it also reads stories, highlights and posts your account can see.
+   - **TikTok:** public videos and photo slideshows from the post page. TikTok sometimes answers with a browser check instead; ZUNO says so and doesn't try to get around it.
+   - **X:** original-size photos, videos and GIFs from public posts, through the data X serves for embedded tweets, with every MP4 quality X offers.
+3. **Media server** (optional, in Settings): a [cobalt](https://github.com/imputnet/cobalt)-compatible API you host yourself or are allowed to use. It's a fallback for when a platform blocks direct requests.
+4. **Public page data:** if a page exposes `og:video` or `og:image`, ZUNO can save that.
 
-ZUNO doesn't get around private accounts, logins or DRM. Only download content you own or have the right to save.
+The built-in readers depend on each site's current page format, so they can break when a site changes. Using them may go against the platforms' terms.
 
-## Credits
-Platform icons for Instagram, TikTok, X and WhatsApp come from [Simple Icons](https://simpleicons.org) (CC0). They are used only to show which platform a link belongs to; the trademarks belong to their owners. The WhatsApp Business mark is drawn from the WhatsApp outline.
+## Privacy
+
+- ZUNO has no servers of its own, no analytics and no ads.
+- History, settings and the optional Instagram session stay on the phone and are excluded from Android backups and device transfers.
+- The Instagram sign-in runs on Instagram's own login page. ZUNO only keeps the session cookies, encrypted, and wipes the login browser afterwards. ZUNO never sees your password.
+- The update check calls only `api.github.com`, and update downloads are accepted only from GitHub.
+
+## Install
+
+1. Download `ZUNO-x.y.z.apk` from [the latest release](https://github.com/osamabinjannat/zuno/releases/latest).
+2. Open it on your phone and allow **Install unknown apps** when asked.
+3. Later versions install over the top and keep your history, as long as they're signed with the same key.
 
 ## Build
+
 Requirements: JDK 17 and the Android SDK (platform 35, build-tools 35).
 
 ```bash
@@ -42,9 +68,10 @@ sdk.dir=C:/path/to/Android/sdk
 
 ./gradlew assembleRelease     # app/build/outputs/apk/release/app-release.apk
 ./gradlew assembleDebug       # app/build/outputs/apk/debug/app-debug.apk
+./gradlew testReleaseUnitTest # unit tests
 ```
 
-Release signing reads `keystore.properties` from the project root. Git ignores this file:
+Release signing reads `keystore.properties` from the project root (git ignores it):
 
 ```
 storeFile=zuno-release.jks
@@ -53,12 +80,29 @@ keyAlias=zuno
 keyPassword=…
 ```
 
-If that file is missing, release builds fall back to the debug key.
+Without that file, release builds use the debug key.
+
+## Website
+
+The landing page lives in [`docs/`](docs/index.html). To publish it, open **Settings → Pages** on GitHub and choose **Deploy from a branch → `main` → `/docs`**. GitHub Pages and the in-app update check both need the repository to be public; while it's private, the update check reports that it couldn't reach GitHub.
 
 ## Project layout
+
 ```
 app/src/main/java/com/zuno/app/
-  ZunoApp.kt, MainActivity.kt
-  data/   Platform detection, Extractor (link → media), Downloader, MediaSaver (MediaStore), History, Settings
-  ui/     ZunoRoot (bottom nav), theme/, components/, screens/ (Home, Status, Library, Settings)
+  ZunoApp.kt            App container (HTTP client, stores, downloader, updater)
+  MainActivity.kt       Share-intent handling
+  DownloadService.kt    Foreground service and notifications for downloads
+  data/                 Platform detection, Extractor and per-platform readers, Downloader,
+                        AudioExtractor, MediaSaver, History, Settings, Updater,
+                        InstagramAccount, SecureStore
+  ui/                   ZunoRoot (bottom bar), theme/, components/ (Brand, Media, shared UI),
+                        screens/ (Home, Status, Library, Settings, account and update dialogs)
+docs/                   Website, brand art and the mockup generator
 ```
+
+## Credits and legal
+
+Instagram, TikTok, X and WhatsApp icons are from [Simple Icons](https://simpleicons.org) (CC0) and only show which platform a link belongs to. The trademarks belong to their owners; ZUNO isn't affiliated with them. The WhatsApp Business mark is drawn from the WhatsApp outline.
+
+ZUNO doesn't get around private accounts or DRM. Only save content you own or have permission to use.
