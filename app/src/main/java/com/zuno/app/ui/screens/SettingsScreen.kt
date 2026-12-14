@@ -189,6 +189,14 @@ fun SettingsScreen() {
                         visualTransformation = PasswordVisualTransformation(),
                         shape = RoundedCornerShape(14.dp), colors = fieldColors(),
                     )
+                    if (url.trim().startsWith("http://", ignoreCase = true)) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "This address isn't encrypted (http://). Anyone on the same network could see your requests" +
+                                if (key.isNotBlank()) " and your API key." else ".",
+                            style = MaterialTheme.typography.bodySmall, color = Z.Amber,
+                        )
+                    }
                     testResult?.let { (ok, msg) ->
                         Spacer(Modifier.height(10.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
