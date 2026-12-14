@@ -1,5 +1,6 @@
 package com.zuno.app.ui.screens
 
+import com.zuno.app.container
 import com.zuno.app.ui.components.rememberNotificationAsk
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Movie
@@ -163,7 +164,11 @@ fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -
         if (!desc.hasMimeType("text/*")) return@LaunchedEffect
         val text = runCatching { cm.primaryClip?.getItemAt(0)?.coerceToText(ctx)?.toString() }.getOrNull() ?: return@LaunchedEffect
         val url = Platform.extractUrl(text) ?: return@LaunchedEffect
-        val supported = Platform.detect(url) in setOf(Platform.INSTAGRAM, Platform.TIKTOK, Platform.X)
+        val needsServer = setOf(Platform.YOUTUBE, Platform.REDDIT)
+        val hasServer = ctx.container.settings.state.value.apiUrl.isNotBlank()
+        val detected = Platform.detect(url)
+        val supported = detected in setOf(Platform.INSTAGRAM, Platform.TIKTOK, Platform.X, Platform.PINTEREST, Platform.BLUESKY) ||
+            (detected in needsServer && hasServer)
         if (supported && url != Platform.extractUrl(vm.state.value.input)) suggestion = url
     }
     suggestion?.let { lastSuggestion = it }
@@ -499,7 +504,7 @@ private fun InputCard(state: HomeState, onInput: (String) -> Unit, onPaste: () -
     )
     ZCard {
         Text("Paste a link", style = MaterialTheme.typography.titleMedium, color = Z.Text)
-        Text("Public Instagram, TikTok and X posts, or any direct media URL", style = MaterialTheme.typography.bodySmall, color = Z.TextDim)
+        Text("Instagram, TikTok, X, Pinterest, Bluesky, or any direct media link", style = MaterialTheme.typography.bodySmall, color = Z.TextDim)
         Spacer(Modifier.height(14.dp))
         Row(
             Modifier
@@ -570,8 +575,10 @@ private fun InputCard(state: HomeState, onInput: (String) -> Unit, onPaste: () -
 
 @Composable
 private fun PlatformStrip(detected: Platform) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    STRIP.chunked(4).forEach { row ->
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        listOf(Platform.INSTAGRAM, Platform.TIKTOK, Platform.X, Platform.WHATSAPP).forEach { p ->
+        row.forEach { p ->
             val active = p == detected
             val anyActive = detected != Platform.UNKNOWN
             val bg by animateColorAsState(if (active) Color(p.color).copy(alpha = 0.14f) else Z.SurfaceHigh, label = "bg")
@@ -590,7 +597,14 @@ private fun PlatformStrip(detected: Platform) {
             }
         }
     }
+    }
+    }
 }
+
+private val STRIP = listOf(
+    Platform.INSTAGRAM, Platform.TIKTOK, Platform.X, Platform.YOUTUBE,
+    Platform.PINTEREST, Platform.BLUESKY, Platform.REDDIT, Platform.WHATSAPP,
+)
 
 @Composable
 private fun ErrorBanner(message: String, needsSetup: Boolean, onOpenSettings: () -> Unit, showStatusLink: Boolean, onOpenStatus: () -> Unit) {

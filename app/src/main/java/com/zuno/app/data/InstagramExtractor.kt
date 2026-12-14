@@ -40,7 +40,8 @@ class InstagramExtractor(
         embed?.let { parseEmbedLoose(url, it) }?.let { return it }
 
         throw ExtractException(
-            "Couldn't read this Instagram post. It may be private or deleted, or Instagram is limiting requests right now."
+            "Instagram didn't share this post with ZUNO. It may be private, age-restricted or deleted, or Instagram is " +
+                "limiting requests from your connection. Try again in a few minutes, or add a media server in Settings."
         )
     }
 
