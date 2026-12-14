@@ -44,9 +44,8 @@ class Extractor(
     private val http: OkHttpClient,
     private val settings: SettingsStore,
     cookies: MemoryCookieJar,
-    instagramAccount: InstagramAccount,
 ) {
-    private val instagram = InstagramExtractor(http, cookies, instagramAccount)
+    private val instagram = InstagramExtractor(http, cookies)
     private val tiktok = TikTokExtractor(http, cookies)
     private val x = XExtractor(http)
 

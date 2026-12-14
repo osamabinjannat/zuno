@@ -26,7 +26,6 @@ ZUNO is a small, fast Android app for saving videos, photos and audio from **Ins
 | 🎵 **Audio only** | Keep only a video's sound, saved as an `.m4a` in `Music/ZUNO`. Uses Android's built-in tools, so it adds nothing to the app size. |
 | 📥 **Background downloads** | Downloads keep going when you leave the app, with a progress notification, a **Cancel all** action and a "saved" summary. |
 | 💬 **WhatsApp Status** | Save statuses you've already viewed. WhatsApp and WhatsApp Business are separate and connected separately, read-only. |
-| 🔐 **Instagram sign-in (optional)** | Off by default. After a clear warning, you sign in on Instagram's own page to save stories, highlights and posts your account can see. The session is encrypted with the Android Keystore and one tap signs out. |
 | 🔔 **Update check** | ZUNO checks GitHub Releases twice a day (you can turn it off), shows what's new, and downloads and installs the update. |
 | 🖼️ **Library** | Gallery grid and history list. View, share, open with another app, copy the source link, or delete. |
 | ✨ **Zuno the mascot** | Reacts to what you do, talks in speech bubbles, cheers when a save finishes, and does a flip if you tap it five times. |
@@ -37,7 +36,7 @@ Files are saved to `Movies/ZUNO`, `Pictures/ZUNO` and `Music/ZUNO`. The app is a
 
 1. **Direct media links** (`.mp4`, `.jpg`, …) download straight away.
 2. **Built-in readers** (no server needed):
-   - **Instagram:** public posts, reels and carousels from the public embed page, with Instagram's web API as a fallback. When you're signed in it also reads stories, highlights and posts your account can see.
+   - **Instagram:** public posts, reels and carousels from the public embed page, with Instagram's web API as a fallback. Stories, highlights and private accounts need a login, so ZUNO can't save them.
    - **TikTok:** public videos and photo slideshows from the post page. TikTok sometimes answers with a browser check instead; ZUNO says so and doesn't try to get around it.
    - **X:** original-size photos, videos and GIFs from public posts, through the data X serves for embedded tweets, with every MP4 quality X offers.
 3. **Media server** (optional, in Settings): a [cobalt](https://github.com/imputnet/cobalt)-compatible API you host yourself or are allowed to use. It's a fallback for when a platform blocks direct requests.
@@ -48,8 +47,8 @@ The built-in readers depend on each site's current page format, so they can brea
 ## Privacy
 
 - ZUNO has no servers of its own, no analytics and no ads.
-- History, settings and the optional Instagram session stay on the phone and are excluded from Android backups and device transfers.
-- The Instagram sign-in runs on Instagram's own login page. ZUNO only keeps the session cookies, encrypted, and wipes the login browser afterwards. ZUNO never sees your password.
+- ZUNO never asks you to log in to any platform.
+- History and settings stay on the phone and are excluded from Android backups and device transfers.
 - The update check calls only `api.github.com`, and update downloads are accepted only from GitHub.
 
 ## Install
