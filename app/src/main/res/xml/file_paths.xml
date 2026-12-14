@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shared with other apps: downloaded update APKs (for the system installer), and on
+     Android 8-9 the ZUNO folders in shared storage (for Open with / Share). -->
+<paths>
+    <cache-path name="updates" path="updates/" />
+    <external-path name="movies" path="Movies/ZUNO/" />
+    <external-path name="pictures" path="Pictures/ZUNO/" />
+    <external-path name="music" path="Music/ZUNO/" />
+</paths>

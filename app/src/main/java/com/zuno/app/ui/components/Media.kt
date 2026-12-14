@@ -1,6 +1,7 @@
 package com.zuno.app.ui.components
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -201,6 +202,29 @@ fun rememberStorageGate(): (() -> Unit) -> Unit {
             else {
                 pending = action
                 launcher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            }
+        }
+    }
+}
+
+/**
+ * Asks once (Android 13+) for permission to show download notifications. Downloads work either
+ * way; without it the progress and "Saved" notifications just aren't shown.
+ */
+@Composable
+fun rememberNotificationAsk(): () -> Unit {
+    val ctx = LocalContext.current
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    return remember(ctx) {
+        {
+            if (Build.VERSION.SDK_INT >= 33 &&
+                ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) {
+                val prefs = ctx.getSharedPreferences("ui", Context.MODE_PRIVATE)
+                if (!prefs.getBoolean("asked_notifications", false)) {
+                    prefs.edit().putBoolean("asked_notifications", true).apply()
+                    launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
             }
         }
     }

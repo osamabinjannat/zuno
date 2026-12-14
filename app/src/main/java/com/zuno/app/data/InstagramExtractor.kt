@@ -1,5 +1,8 @@
 package com.zuno.app.data
 
+import android.util.Base64
+import java.math.BigInteger
+import org.json.JSONArray
 import okhttp3.FormBody
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -12,19 +15,33 @@ import kotlin.random.Random
  *  1. the post's public embed page, whose data includes the full media JSON,
  *  2. Instagram's public web GraphQL query for a post, the same request instagram.com makes,
  *  3. loose parsing of the embed page (video_url / embedded image).
- * Private accounts and stories need a login and are not supported.
+ * When the user has signed in (optional, Settings), Instagram's own web API is tried first with
+ * their session, which also unlocks stories, highlights and private accounts they follow.
  */
-class InstagramExtractor(private val http: OkHttpClient, private val cookies: MemoryCookieJar) {
+class InstagramExtractor(
+    private val http: OkHttpClient,
+    private val cookies: MemoryCookieJar,
+    private val account: InstagramAccount,
+) {
 
-    private val codeRe = Regex("instagram\\.com/(?:[A-Za-z0-9_.]+/)?(?:p|reel|reels|tv)/([A-Za-z0-9_-]{5,})")
+    private val codeRe = Regex("instagram\\.com/(?:(?!share/)[A-Za-z0-9_.]+/)?(?:p|reel|reels|tv)/([A-Za-z0-9_-]{5,})")
 
     fun resolve(url: String): MediaInfo {
+        val session = account.session.value
         if ("/stories/" in url || "/s/" in url) {
-            throw ExtractException("Instagram stories and highlights need a logged-in account, so ZUNO can't save them.", definitive = true)
+            if (session == null) throw ExtractException(
+                "Stories and highlights need an Instagram sign-in. You can turn it on in Settings.", needsSetup = true, definitive = true,
+            )
+            return resolveStory(url, session)
         }
         val code = codeRe.find(url)?.groupValues?.get(1)
             ?: codeRe.find(finalUrl(http, url, DESKTOP_UA))?.groupValues?.get(1)
             ?: throw ExtractException("Couldn't find a post in this Instagram link. Use a post or reel link.", definitive = true)
+
+        if (session != null) {
+            account.get(session, "media/${mediaId(code)}/info/")?.optJSONArray("items")?.optJSONObject(0)
+                ?.let { v1Info(url, it) }?.let { return it }
+        }
 
         val embed = runCatching { fetchEmbed(code) }.getOrNull()
 
@@ -33,8 +50,93 @@ class InstagramExtractor(private val http: OkHttpClient, private val cookies: Me
         embed?.let { parseEmbedLoose(url, it) }?.let { return it }
 
         throw ExtractException(
-            "Couldn't read this Instagram post. It may be private or deleted, or Instagram is limiting requests right now. Try again in a few minutes."
+            if (session == null) "Couldn't read this Instagram post. It may be private or deleted, or Instagram is limiting requests right now. " +
+                "If it's from a private account you follow, sign in to Instagram in Settings."
+            else "Couldn't read this Instagram post. It may be deleted, or from a private account you don't follow."
         )
+    }
+
+    // --- Signed-in paths -------------------------------------------------------------------
+
+    /** Stories (instagram.com/stories/user/123), highlights (/stories/highlights/123) and /s/ share links. */
+    private fun resolveStory(url: String, session: InstagramSession): MediaInfo {
+        var target = url
+        Regex("instagram\\.com/s/([A-Za-z0-9_=-]+)").find(url)?.groupValues?.get(1)?.let { token ->
+            val decoded = runCatching { String(Base64.decode(token, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)) }.getOrNull()
+            target = if (decoded?.startsWith("highlight:") == true) "https://www.instagram.com/stories/highlights/${decoded.removePrefix("highlight:")}/"
+            else finalUrl(http, url, DESKTOP_UA)
+        }
+        val storyPk = Regex("story_media_id=(\\d+)").find(url)?.groupValues?.get(1)
+
+        val highlight = Regex("/stories/highlights/(\\d+)").find(target)?.groupValues?.get(1)
+        val (reelId, pk, owner) = if (highlight != null) {
+            Triple("highlight:$highlight", storyPk, null)
+        } else {
+            val m = Regex("/stories/([A-Za-z0-9_.]+)(?:/(\\d+))?").find(target)
+                ?: throw ExtractException("Couldn't find a story in this link.", definitive = true)
+            val username = m.groupValues[1]
+            val userId = account.get(session, "users/web_profile_info/?username=$username")
+                ?.optJSONObject("data")?.optJSONObject("user")?.optString("id")?.ifBlank { null }
+                ?: throw ExtractException("Couldn't find @$username on Instagram.", definitive = true)
+            Triple(userId, m.groupValues[2].ifBlank { null } ?: storyPk, username)
+        }
+
+        val json = account.get(session, "feed/reels_media/?reel_ids=$reelId")
+            ?: throw ExtractException("Instagram didn't return this story. Try again in a moment.")
+        val reel = json.optJSONObject("reels")?.optJSONObject(reelId)
+            ?: json.optJSONArray("reels_media")?.optJSONObject(0)
+            ?: throw ExtractException("This story has expired or isn't visible to your account.", definitive = true)
+        val all = reel.optJSONArray("items") ?: JSONArray()
+        val chosen = (0 until all.length()).mapNotNull { all.optJSONObject(it) }
+            .filter { pk == null || it.optString("pk") == pk || it.optString("id").startsWith("${pk}_") }
+        val items = chosen.mapNotNull(::v1Item)
+        if (items.isEmpty()) throw ExtractException("This story has expired or isn't visible to your account.", definitive = true)
+        val who = owner ?: reel.optJSONObject("user")?.optString("username")?.ifBlank { null }
+        val title = when {
+            highlight != null -> reel.optString("title").ifBlank { null }?.let { "Highlight: $it" } ?: "Instagram highlight"
+            else -> "@${who ?: "instagram"} story"
+        }
+        return MediaInfo(url, Platform.INSTAGRAM, title, items.first().thumb, items, items.any { it.variants.size > 1 }, "Instagram (signed in)")
+    }
+
+    /** A post from the signed-in web API (also covers carousels). */
+    private fun v1Info(url: String, item: JSONObject): MediaInfo? {
+        val carousel = item.optJSONArray("carousel_media")
+        val items = if (carousel != null && carousel.length() > 0) {
+            (0 until carousel.length()).mapNotNull { carousel.optJSONObject(it)?.let(::v1Item) }
+        } else listOfNotNull(v1Item(item))
+        if (items.isEmpty()) return null
+        val caption = item.optJSONObject("caption")?.optString("text")
+            ?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim()?.take(90)
+        val owner = item.optJSONObject("user")?.optString("username")?.ifBlank { null }
+        return MediaInfo(
+            url, Platform.INSTAGRAM, caption ?: owner?.let { "@$it" }, items.first().thumb, items,
+            items.any { it.variants.size > 1 }, "Instagram (signed in)",
+        )
+    }
+
+    private fun v1Item(n: JSONObject): MediaItem? {
+        val image = n.optJSONObject("image_versions2")?.optJSONArray("candidates")?.optJSONObject(0)?.optString("url")?.ifBlank { null }
+        val videos = n.optJSONArray("video_versions")
+        if (videos != null && videos.length() > 0) {
+            val variants = (0 until videos.length()).mapNotNull { videos.optJSONObject(it) }.mapNotNull { v ->
+                val u = v.optString("url").ifBlank { null } ?: return@mapNotNull null
+                val h = minOf(v.optInt("width"), v.optInt("height")).takeIf { it > 0 } ?: v.optInt("height")
+                MediaVariant("${h}p", u, h)
+            }.sortedByDescending { it.height }.distinctBy { it.height }
+            if (variants.isNotEmpty()) {
+                return MediaItem(variants.first().url, MediaType.VIDEO, image, variants = if (variants.size > 1) variants else emptyList())
+            }
+        }
+        return image?.let { MediaItem(it, MediaType.IMAGE, it) }
+    }
+
+    /** Converts a post shortcode (the part after /p/) into Instagram's numeric media id. */
+    private fun mediaId(code: String): String {
+        val alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+        var id = BigInteger.ZERO
+        for (c in code.take(11)) id = id.shiftLeft(6).add(BigInteger.valueOf(alphabet.indexOf(c).coerceAtLeast(0).toLong()))
+        return id.toString()
     }
 
     private fun fetchEmbed(code: String): String =

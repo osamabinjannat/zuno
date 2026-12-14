@@ -21,7 +21,8 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) handleIntent(intent)
+        val fromRecents = intent?.flags?.and(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
+        if (savedInstanceState == null && !fromRecents) handleIntent(intent)
         setContent {
             ZunoTheme {
                 ZunoRoot(sharedLink, onLinkConsumed = { sharedLink.value = null })
@@ -31,13 +32,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         handleIntent(intent)
     }
 
     /** "Share → ZUNO" from another app drops the link straight into the paste field. */
     private fun handleIntent(intent: Intent?) {
         if (intent?.action != Intent.ACTION_SEND) return
-        val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
+        val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString() ?: return
         Platform.extractUrl(text)?.let { sharedLink.value = it }
     }
 }

@@ -1,5 +1,10 @@
 package com.zuno.app.ui.screens
 
+import com.zuno.app.ui.components.rememberNotificationAsk
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.Queue
+import androidx.compose.material3.CircularProgressIndicator
 import com.zuno.app.ui.components.SpeechBubble
 import com.zuno.app.data.TaskState
 import androidx.compose.runtime.mutableIntStateOf
@@ -138,6 +143,7 @@ fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -
     val clipboard = LocalClipboardManager.current
     val focus = LocalFocusManager.current
     val storageGate = rememberStorageGate()
+    val askNotifications = rememberNotificationAsk()
     val haptic = LocalHapticFeedback.current
     val recent by vm.recent.collectAsStateWithLifecycle()
     var viewing by remember { mutableStateOf<DownloadRecord?>(null) }
@@ -169,6 +175,9 @@ fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -
     LaunchedEffect(bubbleTick) { if (bubble != null) { delay(4200); bubble = null } }
 
     val event = when {
+        s.batchRunning -> "batch:${s.batch.size}"
+        s.batch.isNotEmpty() -> "batchdone:${s.batch.count { it.status == BatchStatus.QUEUED }}"
+        s.links.size > 1 -> "links:${s.links.size}"
         s.loading -> "loading"
         s.error != null -> "error"
         s.info != null -> "found:${s.info?.items?.size}"
@@ -178,6 +187,12 @@ fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -
     LaunchedEffect(event) {
         when {
             event == "loading" -> say("On it… fetching your media.")
+            event.startsWith("batch:") -> say("Queuing ${s.batch.size} links. I'll work through them one by one.")
+            event.startsWith("batchdone:") -> {
+                val ok = s.batch.count { it.status == BatchStatus.QUEUED }
+                say(if (ok == s.batch.size) "All ${s.batch.size} links queued!" else "$ok of ${s.batch.size} links queued.")
+            }
+            event.startsWith("links:") -> say("${s.links.size} links! I can queue them all at once.")
             event == "error" -> say("Oops, I couldn't get that one.")
             event.startsWith("found") -> {
                 val n = s.info?.items?.size ?: 1
@@ -207,7 +222,7 @@ fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -
 
     val mood = when {
         celebrating -> Mood.EXCITED
-        s.loading -> Mood.WORKING
+        s.loading || s.batchRunning -> Mood.WORKING
         s.error != null -> Mood.SAD
         else -> Mood.HAPPY
     }
@@ -259,8 +274,14 @@ fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -
                     }
                 },
                 onClear = vm::clear,
-                onFetch = { focus.clearFocus(); vm.fetch() },
+                onFetch = {
+                    focus.clearFocus()
+                    if (s.links.size > 1) { askNotifications(); storageGate { vm.fetch() } } else vm.fetch()
+                },
             )
+            AnimatedVisibility(s.batch.isNotEmpty(), enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+                Box(Modifier.padding(top = 16.dp)) { BatchCard(s.batch, s.batchRunning, onClear = vm::clearBatch) }
+            }
             AnimatedVisibility(suggestion != null && s.input.isBlank(), enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                 Box(Modifier.padding(top = 16.dp)) { ClipSuggestion(
                     url = lastSuggestion,
@@ -282,9 +303,10 @@ fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -
                   Box(Modifier.padding(top = 16.dp)) {
                     ResultCard(
                         info = info, state = s,
-                        onQuality = vm::setQuality, onToggle = vm::toggle, onPreview = vm::preview,
+                        onQuality = vm::setQuality, onToggle = vm::toggle, onPreview = vm::preview, onAudioOnly = vm::setAudioOnly, onVariant = vm::pickVariant,
                         onDownload = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            askNotifications()
                             storageGate {
                                 val n = vm.download()
                                 if (n > 0) ctx.toast(if (n == 1) "Downloading…" else "Downloading $n items…")
@@ -322,7 +344,7 @@ fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -
     }
 
     viewing?.let { r ->
-        MediaViewer(r.uri, r.isVideo, onDismiss = { viewing = null }) {
+        MediaViewer(r.uri, r.isPlayable, onDismiss = { viewing = null }) {
             ViewerAction(Icons.Rounded.Share, "Share", onClick = { ctx.shareMedia(r.uri, r.mime) })
             ViewerAction(Icons.Rounded.OpenInNew, "Open", onClick = { ctx.openMedia(r.uri, r.mime) })
         }
@@ -401,6 +423,7 @@ private fun RecentStrip(records: List<DownloadRecord>, onOpen: (DownloadRecord) 
                 ) {
                     AsyncImage(r.uri, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                     Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.7f))))
+                    if (r.isAudio) Icon(Icons.Rounded.MusicNote, "Audio", tint = Z.Violet, modifier = Modifier.align(Alignment.Center).size(36.dp))
                     if (r.isVideo) {
                         Icon(
                             Icons.Rounded.PlayArrow, "Video", tint = Color.White,
@@ -419,11 +442,15 @@ private fun RecentStrip(records: List<DownloadRecord>, onOpen: (DownloadRecord) 
 }
 
 @Composable
-private fun QualityChip(label: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+private fun QualityChip(
+    label: String, selected: Boolean, enabled: Boolean,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null, onClick: () -> Unit,
+) {
     FilterChip(
         selected = selected,
         onClick = onClick,
         label = { Text(label) },
+        leadingIcon = icon?.let { { Icon(it, null, modifier = Modifier.size(18.dp)) } },
         enabled = enabled,
         shape = RoundedCornerShape(12.dp),
         colors = FilterChipDefaults.filterChipColors(
@@ -492,7 +519,8 @@ private fun InputCard(state: HomeState, onInput: (String) -> Unit, onPaste: () -
             BasicTextField(
                 value = state.input,
                 onValueChange = onInput,
-                singleLine = true,
+                singleLine = state.links.size <= 1,
+                maxLines = 4,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = Z.Text),
                 cursorBrush = SolidColor(Z.Violet),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
@@ -516,14 +544,26 @@ private fun InputCard(state: HomeState, onInput: (String) -> Unit, onPaste: () -
             }
         }
         Spacer(Modifier.height(12.dp))
-        PlatformStrip(state.platform)
+        if (state.links.size > 1) {
+            Text(
+                "${state.links.size} links found. They'll be queued one by one at your default quality.",
+                style = MaterialTheme.typography.bodySmall, color = Z.TextDim,
+            )
+        } else {
+            PlatformStrip(state.platform)
+        }
         Spacer(Modifier.height(16.dp))
         GradientButton(
-            text = if (state.loading) "Fetching…" else "Fetch media",
+            text = when {
+                state.batchRunning -> "Queuing…"
+                state.links.size > 1 -> "Queue ${state.links.size} links"
+                state.loading -> "Fetching…"
+                else -> "Fetch media"
+            },
             onClick = onFetch,
-            icon = Icons.Rounded.Bolt,
-            enabled = state.input.isNotBlank(),
-            loading = state.loading,
+            icon = if (state.links.size > 1) Icons.Rounded.Queue else Icons.Rounded.Bolt,
+            enabled = state.input.isNotBlank() && !state.batchRunning,
+            loading = state.loading || state.batchRunning,
         )
     }
 }
@@ -583,8 +623,12 @@ private fun ResultCard(
     onToggle: (Int) -> Unit,
     onPreview: (Int) -> Unit,
     onDownload: () -> Unit,
+    onAudioOnly: (Boolean) -> Unit,
+    onVariant: (Int) -> Unit,
 ) {
     val current = info.items.getOrElse(state.previewIndex) { info.items.first() }
+    val hasVideo = info.items.any { it.type == MediaType.VIDEO }
+    val audio = state.audioOnly && hasVideo
     ZCard(padding = PaddingValues(0.dp)) {
         RemotePreview(
             item = current.forQuality(state.quality),
@@ -636,6 +680,21 @@ private fun ResultCard(
                 }
             }
 
+            if (hasVideo) {
+                Spacer(Modifier.height(16.dp))
+                Text("Save as", style = MaterialTheme.typography.labelLarge, color = Z.TextDim)
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    QualityChip("Video", selected = !audio, enabled = true, icon = Icons.Rounded.Movie) { onAudioOnly(false) }
+                    QualityChip("Audio only", selected = audio, enabled = true, icon = Icons.Rounded.MusicNote) { onAudioOnly(true) }
+                }
+                if (audio) {
+                    Spacer(Modifier.height(6.dp))
+                    Text("Saves the sound as an M4A file in Music/ZUNO.", style = MaterialTheme.typography.bodySmall, color = Z.TextDim)
+                }
+            }
+
+            if (!audio) {
             Spacer(Modifier.height(16.dp))
             Text("Quality", style = MaterialTheme.typography.labelLarge, color = Z.TextDim)
             Spacer(Modifier.height(8.dp))
@@ -644,7 +703,7 @@ private fun ResultCard(
                 val chosen = current.variantFor(state.quality)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     current.variants.forEach { v ->
-                        QualityChip(v.label, selected = v == chosen, enabled = true) { onQuality(v.height.toString()) }
+                        QualityChip(v.label, selected = v == chosen, enabled = true) { onVariant(v.height) }
                     }
                 }
             } else if (info.supportsQuality) {
@@ -656,17 +715,19 @@ private fun ResultCard(
             } else {
                 Text("Original quality (best available)", style = MaterialTheme.typography.bodyMedium, color = Z.Text)
             }
+            }
 
             Spacer(Modifier.height(18.dp))
             val n = state.selected.size
             GradientButton(
                 text = when {
                     n == 0 -> "Select at least one item"
-                    info.items.size > 1 -> "Download $n of ${info.items.size}"
+                    info.items.size > 1 -> "Download $n of ${info.items.size}" + if (audio) " (audio)" else ""
+                    audio -> "Download audio"
                     else -> "Download"
                 },
                 onClick = onDownload,
-                icon = Icons.Rounded.Download,
+                icon = if (audio) Icons.Rounded.MusicNote else Icons.Rounded.Download,
                 enabled = n > 0 && !state.loading,
             )
         }
@@ -711,4 +772,52 @@ private fun FitText(text: String, color: Color, style: TextStyle) {
         text, color = color, style = style.copy(fontSize = size), maxLines = 1, softWrap = false,
         onTextLayout = { if (it.didOverflowWidth && size.value > 8f) size = size * 0.9f },
     )
+}
+
+@Composable
+private fun BatchCard(items: List<BatchItem>, running: Boolean, onClear: () -> Unit) {
+    ZCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Queue", style = MaterialTheme.typography.titleMedium, color = Z.Text)
+                val done = items.count { it.status == BatchStatus.QUEUED || it.status == BatchStatus.FAILED }
+                Text(
+                    if (running) "Fetching $done of ${items.size}…" else "${items.count { it.status == BatchStatus.QUEUED }} of ${items.size} queued",
+                    style = MaterialTheme.typography.bodySmall, color = Z.TextDim,
+                )
+            }
+            if (!running) TextButton(onClick = onClear) { Text("Clear", color = Z.Violet) }
+        }
+        Spacer(Modifier.height(10.dp))
+        items.forEachIndexed { i, b ->
+            if (i > 0) Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PlatformBadge(b.platform, 30.dp)
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        b.url.removePrefix("https://").removePrefix("http://").removePrefix("www."),
+                        style = MaterialTheme.typography.bodyMedium, color = Z.Text, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        when (b.status) {
+                            BatchStatus.WAITING -> "Waiting"
+                            BatchStatus.FETCHING -> "Fetching…"
+                            else -> b.message.orEmpty()
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (b.status == BatchStatus.FAILED) Z.Error else Z.TextDim,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                when (b.status) {
+                    BatchStatus.FETCHING -> CircularProgressIndicator(Modifier.size(18.dp), color = Z.Violet, strokeWidth = 2.dp)
+                    BatchStatus.QUEUED -> Icon(Icons.Rounded.CheckCircle, "Queued", tint = Z.Mint, modifier = Modifier.size(20.dp))
+                    BatchStatus.FAILED -> Icon(Icons.Rounded.ErrorOutline, "Failed", tint = Z.Error, modifier = Modifier.size(20.dp))
+                    BatchStatus.WAITING -> {}
+                }
+            }
+        }
+    }
 }

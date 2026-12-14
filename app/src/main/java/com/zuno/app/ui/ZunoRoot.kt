@@ -1,5 +1,9 @@
 package com.zuno.app.ui
 
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import com.zuno.app.ui.screens.UpdateDialog
+import com.zuno.app.container
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.CompositionLocalProvider
 import com.zuno.app.ui.components.LocalNavInset
 import androidx.compose.animation.animateContentSize
@@ -89,6 +93,12 @@ fun ZunoRoot(sharedLink: StateFlow<String?>, onLinkConsumed: () -> Unit) {
         }
     }
 
+    val ctx = LocalContext.current
+    // Keeps each tab's remembered state (scroll position, clipboard check, greeting) while it's hidden.
+    val tabStates = rememberSaveableStateHolder()
+    LaunchedEffect(Unit) { ctx.container.updater.checkIfDue() }
+    UpdateDialog()
+
     Box(Modifier.fillMaxSize().ambientGlow()) {
     Scaffold(
         containerColor = Color.Transparent,
@@ -103,12 +113,14 @@ fun ZunoRoot(sharedLink: StateFlow<String?>, onLinkConsumed: () -> Unit) {
             label = "tabs",
         ) { t ->
           CompositionLocalProvider(LocalNavInset provides pad.calculateBottomPadding()) {
+          tabStates.SaveableStateProvider(t) {
             when (t) {
                 Tab.HOME -> HomeScreen(homeVm, onOpenSettings = { tab = Tab.SETTINGS }, onOpenStatus = { tab = Tab.STATUS }, onOpenLibrary = { tab = Tab.LIBRARY })
                 Tab.STATUS -> StatusScreen(viewModel())
                 Tab.LIBRARY -> LibraryScreen(viewModel())
                 Tab.SETTINGS -> SettingsScreen()
             }
+          }
           }
         }
     }

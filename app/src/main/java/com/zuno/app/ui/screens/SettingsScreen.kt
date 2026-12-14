@@ -1,5 +1,8 @@
 package com.zuno.app.ui.screens
 
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.SystemUpdate
 import com.zuno.app.ui.components.Mascot
 import com.zuno.app.ui.components.Mood
 import com.zuno.app.ui.components.ZunoMark
@@ -135,13 +138,33 @@ fun SettingsScreen() {
                         "Save",
                         onClick = {
                             focus.clearFocus()
-                            c.settings.update { it.copy(apiUrl = url.trim(), apiKey = key.trim()) }
-                            ctx.toast("Saved")
+                            // Accept "cobalt.example.com" by adding https://, and refuse addresses that can't work.
+                            val raw = url.trim()
+                            val fixed = if (raw.isEmpty() || raw.contains("://")) raw else "https://$raw"
+                            if (fixed.isNotEmpty() && fixed.toHttpUrlOrNull() == null) {
+                                ctx.toast("That server address isn't valid")
+                            } else if (key.trim().any { it.code !in 0x20..0x7E }) {
+                                ctx.toast("The API key has characters that can't be sent")
+                            } else {
+                                url = fixed
+                                c.settings.update { it.copy(apiUrl = fixed, apiKey = key.trim()) }
+                                ctx.toast("Saved")
+                            }
                         },
                         enabled = dirty,
                         modifier = Modifier.weight(1f),
                     )
                 }
+            }
+
+            ZCard {
+                SectionHead(Icons.Rounded.AccountCircle, "Instagram account")
+                InstagramCardContent()
+            }
+
+            ZCard {
+                SectionHead(Icons.Rounded.SystemUpdate, "Updates")
+                UpdatesCardContent()
             }
 
             ZCard {

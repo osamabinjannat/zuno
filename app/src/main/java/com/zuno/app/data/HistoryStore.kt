@@ -1,5 +1,6 @@
 package com.zuno.app.data
 
+import kotlinx.coroutines.CompletableDeferred
 import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,12 +22,18 @@ class HistoryStore(private val context: Context, private val scope: CoroutineSco
     private val _items = MutableStateFlow<List<DownloadRecord>>(emptyList())
     val items: StateFlow<List<DownloadRecord>> = _items.asStateFlow()
 
+    /** Completes once the saved history is in memory; writes wait for it so nothing is lost. */
+    private val ready = CompletableDeferred<Unit>()
+    @Volatile private var clearedWhileLoading = false
+
     init {
         scope.launch(Dispatchers.IO) {
             val loaded = runCatching { parse(file.readText()) }.getOrDefault(emptyList())
             // Drop entries whose file the user deleted from their gallery.
             val alive = loaded.filter { exists(it) }
-            _items.value = alive
+            // Anything added while we were loading stays on top.
+            _items.update { current -> if (clearedWhileLoading) current else (current + alive).distinctBy { it.id } }
+            ready.complete(Unit)
             if (alive.size != loaded.size) persist()
         }
     }
@@ -42,16 +49,21 @@ class HistoryStore(private val context: Context, private val scope: CoroutineSco
     }
 
     fun clear() {
+        if (!ready.isCompleted) clearedWhileLoading = true
         _items.value = emptyList()
         save()
     }
 
+    /**
+     * False only when the gallery clearly says the file is gone. If the check itself fails (no
+     * storage permission on Android 8-9, an unmounted SD card), the record is kept.
+     */
     private fun exists(r: DownloadRecord): Boolean = runCatching {
-        context.contentResolver.query(r.uri, arrayOf("_id"), null, null, null)?.use { it.count > 0 } ?: false
-    }.getOrDefault(false)
+        context.contentResolver.query(r.uri, arrayOf("_id"), null, null, null)?.use { it.count > 0 } ?: true
+    }.getOrDefault(true)
 
     private fun save() {
-        scope.launch(Dispatchers.IO) { persist() }
+        scope.launch(Dispatchers.IO) { ready.await(); persist() }
     }
 
     private suspend fun persist() = lock.withLock {

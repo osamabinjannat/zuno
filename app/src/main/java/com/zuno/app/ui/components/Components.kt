@@ -232,7 +232,7 @@ fun DownloadTaskRow(
                 Spacer(Modifier.height(4.dp))
                 val status = when (task.state) {
                     TaskState.QUEUED -> "Waiting…"
-                    TaskState.RUNNING -> if (task.total > 0) "${(task.progress * 100).toInt()}% · ${formatBytes(task.bytes)} of ${formatBytes(task.total)}"
+                    TaskState.RUNNING -> if (task.note != null) task.note else if (task.total > 0) "${(task.progress * 100).toInt()}% · ${formatBytes(task.bytes)} of ${formatBytes(task.total)}"
                     else "Downloading · ${formatBytes(task.bytes)}"
                     TaskState.DONE -> "Saved to gallery · ${formatBytes(task.bytes)}"
                     TaskState.FAILED -> task.error ?: "Download failed"
@@ -285,18 +285,29 @@ fun relativeTime(ts: Long): String =
 fun Context.toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
 
 fun Context.openMedia(uri: Uri, mime: String) {
-    val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    val intent = Intent(Intent.ACTION_VIEW).setDataAndType(shareable(uri), mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     try {
         startActivity(Intent.createChooser(intent, "Open with"))
-    } catch (e: ActivityNotFoundException) {
+    } catch (e: Exception) {
         toast("No app can open this file")
     }
 }
 
 fun Context.shareMedia(uri: Uri, mime: String) {
-    val intent = Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, uri)
+    val intent = Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, shareable(uri))
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    startActivity(Intent.createChooser(intent, "Share via"))
+    try {
+        startActivity(Intent.createChooser(intent, "Share via"))
+    } catch (e: Exception) {
+        toast("Couldn't share this file")
+    }
+}
+
+/** Plain file paths (possible on Android 8-9) can't be handed to other apps; wrap them first. */
+private fun Context.shareable(uri: Uri): Uri {
+    if (uri.scheme != "file") return uri
+    val path = uri.path ?: return uri
+    return runCatching { androidx.core.content.FileProvider.getUriForFile(this, "$packageName.files", java.io.File(path)) }.getOrDefault(uri)
 }
 
 /** Soft brand-coloured light behind the whole app. Drawn once per frame size, no animation cost. */

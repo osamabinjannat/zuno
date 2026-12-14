@@ -1,6 +1,6 @@
 package com.zuno.app.data
 
-import java.net.URI
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 enum class Platform(val label: String, val short: String, val color: Long) {
     INSTAGRAM("Instagram", "IG", 0xFFE1306C),
@@ -15,19 +15,33 @@ enum class Platform(val label: String, val short: String, val color: Long) {
         private val mediaExt = Regex("\\.(mp4|mov|webm|m4v|mkv|jpg|jpeg|png|webp|gif|mp3|m4a|aac|ogg)$", RegexOption.IGNORE_CASE)
 
         /** Pulls the first URL out of shared text like "Check this out https://… via @app". */
-        fun extractUrl(text: String): String? =
-            urlRegex.find(text)?.value?.trimEnd('.', ',', ')', ']', '!', '?')
+        /** Known hosts pasted without "https://", e.g. "instagram.com/p/…" or "x.com/user/status/…". */
+        private val bareRegex = Regex(
+            "(?<![\\w./:])((?:www\\.|m\\.|vm\\.|vt\\.)?(?:instagram\\.com|instagr\\.am|tiktok\\.com|x\\.com|twitter\\.com)/[^\\s<>\"']+)",
+            RegexOption.IGNORE_CASE,
+        )
+
+        private fun clean(u: String) = u.trimEnd('.', ',', ')', ']', '!', '?')
+
+        fun extractUrl(text: String): String? = extractUrls(text).firstOrNull()
+
+        /** Every distinct link in a block of text, in order (for pasting several at once). */
+        fun extractUrls(text: String): List<String> {
+            val full = urlRegex.findAll(text).map { clean(it.value) }.toList()
+            if (full.isNotEmpty()) return full.distinct()
+            return bareRegex.findAll(text).map { "https://" + clean(it.groupValues[1]) }.distinct().toList()
+        }
 
         fun detect(raw: String): Platform {
-            val uri = runCatching { URI(raw.trim()) }.getOrNull() ?: return UNKNOWN
-            val host = uri.host?.lowercase()?.removePrefix("www.")?.removePrefix("m.") ?: return UNKNOWN
+            val parsed = raw.trim().toHttpUrlOrNull() ?: return UNKNOWN
+            val host = parsed.host.lowercase().removePrefix("www.").removePrefix("m.")
             fun isHost(vararg domains: String) = domains.any { host == it || host.endsWith(".$it") }
             return when {
                 isHost("instagram.com", "instagr.am") -> INSTAGRAM
                 isHost("tiktok.com") -> TIKTOK
                 isHost("x.com", "twitter.com", "t.co") -> X
                 isHost("whatsapp.com", "wa.me") -> WHATSAPP
-                mediaExt.containsMatchIn(uri.path.orEmpty()) -> DIRECT
+                mediaExt.containsMatchIn(parsed.encodedPath) -> DIRECT
                 else -> UNKNOWN
             }
         }

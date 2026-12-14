@@ -1,0 +1,46 @@
+package com.zuno.app
+
+import com.zuno.app.data.Platform
+import com.zuno.app.data.Updater
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LogicTest {
+
+    @Test fun versionComparison() {
+        assertTrue(Updater.isNewer("1.0.2", "1.0.1"))
+        assertTrue(Updater.isNewer("1.1", "1.0.9"))
+        assertTrue(Updater.isNewer("2.0.0", "1.9.9"))
+        assertFalse(Updater.isNewer("1.0.1", "1.0.1"))
+        assertFalse(Updater.isNewer("1.0.0", "1.0.1"))
+        assertFalse(Updater.isNewer("1.0", "1.0.0"))
+        assertTrue(Updater.isNewer("1.0.10", "1.0.9"))
+    }
+
+    @Test fun findsLinksInSharedText() {
+        assertEquals("https://www.instagram.com/reel/ABC123xyz/", Platform.extractUrl("Look at this https://www.instagram.com/reel/ABC123xyz/ !"))
+        assertEquals(
+            listOf("https://x.com/a/status/1", "https://vm.tiktok.com/ZM123/"),
+            Platform.extractUrls("one https://x.com/a/status/1, two https://vm.tiktok.com/ZM123/ and again https://x.com/a/status/1"),
+        )
+    }
+
+    @Test fun acceptsLinksWithoutScheme() {
+        assertEquals("https://instagram.com/p/ABCDE12/", Platform.extractUrl("instagram.com/p/ABCDE12/"))
+        assertEquals("https://x.com/user/status/123", Platform.extractUrl("see x.com/user/status/123."))
+        assertEquals(null, Platform.extractUrl("just some words"))
+    }
+
+    @Test fun detectsPlatforms() {
+        assertEquals(Platform.INSTAGRAM, Platform.detect("https://www.instagram.com/p/ABCDE12/"))
+        assertEquals(Platform.TIKTOK, Platform.detect("https://vm.tiktok.com/ZM123/"))
+        assertEquals(Platform.X, Platform.detect("https://twitter.com/a/status/1"))
+        assertEquals(Platform.X, Platform.detect("https://x.com/a/status/1?s=20&t={abc}"))
+        assertEquals(Platform.WHATSAPP, Platform.detect("https://wa.me/123"))
+        assertEquals(Platform.DIRECT, Platform.detect("https://cdn.example.com/file.mp4"))
+        assertEquals(Platform.UNKNOWN, Platform.detect("https://example.com/page"))
+        assertEquals(Platform.UNKNOWN, Platform.detect("not a url"))
+    }
+}

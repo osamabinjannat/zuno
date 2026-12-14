@@ -7,6 +7,8 @@ import coil.ImageLoaderFactory
 import coil.decode.VideoFrameDecoder
 import com.zuno.app.data.Downloader
 import com.zuno.app.data.Extractor
+import com.zuno.app.data.InstagramAccount
+import com.zuno.app.data.Updater
 import com.zuno.app.data.HistoryStore
 import com.zuno.app.data.MediaSaver
 import com.zuno.app.data.MemoryCookieJar
@@ -46,9 +48,11 @@ class AppContainer(context: Context) {
         .build()
     val settings = SettingsStore(context)
     val history = HistoryStore(context, appScope)
-    val extractor = Extractor(http, settings, cookies)
+    val instagram = InstagramAccount(context, http)
+    val extractor = Extractor(http, settings, cookies, instagram)
+    val updater = Updater(context, http, appScope)
     val saver = MediaSaver(context)
-    val downloader = Downloader(http, saver, history, appScope)
+    val downloader = Downloader(http, saver, history, appScope, context.cacheDir) { DownloadService.start(context) }
 }
 
 val Context.container: AppContainer get() = (applicationContext as ZunoApp).container
