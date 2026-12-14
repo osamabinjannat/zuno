@@ -63,8 +63,9 @@ class FacebookExtractor(private val http: OkHttpClient) {
     private fun String.regionContains(at: Int, needle: String): Boolean =
         substring((at - 4000).coerceAtLeast(0), (at + 4000).coerceAtMost(length)).contains(needle)
 
+    /** Reads a meta tag whatever order its attributes come in. */
     private fun meta(html: String, prop: String): String? =
-        Regex("<meta[^>]+property=\"$prop\"[^>]+content=\"([^\"]+)\"").find(html)?.groupValues?.get(1)?.let(Extractor::decodeEntities)
+        Extractor.parseMeta(html)[prop.lowercase()]?.firstOrNull()
 
     /** "2.8M views · 1.3K reactions | How to share… | Facebook" → "How to share…" */
     private fun title(html: String): String? {

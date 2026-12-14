@@ -53,7 +53,16 @@ class PinterestExtractor(private val http: OkHttpClient) {
                 }
             }
         }
-        if (image == null) image = meta(html, "og:image")?.let(::original)
+        // The full-size original is best, but Pinterest refuses it for some pins: then the
+        // large 736px copy is used. The first address that actually answers wins.
+        val og = meta(html, "og:image")
+        // The page may list the original under its real file type (.png, .gif), so look for it.
+        val stem = og?.substringAfterLast('/')?.substringBeforeLast('.')
+        val listed = stem?.let { st -> Regex("https://i\\.pinimg\\.com/originals/[0-9a-f/]+/" + Regex.escape(st) + "\\.(?:jpg|jpeg|png|gif|webp)").find(html)?.value }
+        val candidates = listOfNotNull(
+            image, listed, image?.let(::original), og?.let(::original), og, og?.let(::large), image?.let(::largeFromOriginal),
+        ).distinct()
+        image = candidates.firstOrNull(::reachable) ?: candidates.lastOrNull()
         title = (title ?: meta(html, "og:title"))?.substringBefore(" | ")?.trim()?.take(90)
 
         val item = video ?: image?.let { MediaItem(it, MediaType.IMAGE, it) }
@@ -71,9 +80,21 @@ class PinterestExtractor(private val http: OkHttpClient) {
         else -> null
     }
 
+    /** Reads a meta tag whatever order its attributes come in. */
     private fun meta(html: String, prop: String): String? =
-        Regex("<meta[^>]+(?:property|name)=\"$prop\"[^>]+content=\"([^\"]+)\"").find(html)?.groupValues?.get(1)
-            ?.replace("&amp;", "&")
+        Extractor.parseMeta(html)[prop.lowercase()]?.firstOrNull()
+
+    /** i.pinimg.com/236x/ab/cd/ef/hash.jpg → i.pinimg.com/736x/ab/cd/ef/hash.jpg */
+    private fun large(u: String) = u.replace(Regex("pinimg\\.com/\\d+x\\d*(?:_RS)?/"), "pinimg.com/736x/")
+
+    /** i.pinimg.com/originals/ab/cd/ef/hash.png → i.pinimg.com/736x/ab/cd/ef/hash.jpg (sized copies are JPEGs). */
+    private fun largeFromOriginal(u: String) =
+        if ("/originals/" in u) u.replace("/originals/", "/736x/").replace(Regex("\\.(png|gif|webp|jpeg)$"), ".jpg") else null
+
+    private fun reachable(u: String): Boolean = runCatching {
+        val req = Request.Builder().url(u).head().header("User-Agent", DESKTOP_UA).header("Referer", "https://www.pinterest.com/").build()
+        http.newCall(req).execute().use { it.isSuccessful && it.header("Content-Type").orEmpty().startsWith("image/") }
+    }.getOrDefault(false)
 
     /** i.pinimg.com/736x/ab/cd/ef/hash.jpg → i.pinimg.com/originals/ab/cd/ef/hash.jpg */
     private fun original(u: String) = u.replace(Regex("pinimg\\.com/\\d+x\\d*(?:_RS)?/"), "pinimg.com/originals/")
