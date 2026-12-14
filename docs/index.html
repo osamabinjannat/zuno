@@ -3,224 +3,448 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ZUNO · Your media. Your way.</title>
-<meta name="description" content="ZUNO is a free, lightweight Android app for saving videos and photos from Instagram, TikTok, X, Facebook, Pinterest, Bluesky and WhatsApp Status.">
+<title>ZUNO · Save videos and photos from Instagram, TikTok, X, Facebook and more</title>
+<meta name="description" content="ZUNO is a free, open-source Android app that saves videos, photos and audio from Instagram, TikTok, X, Facebook, Pinterest, Bluesky and WhatsApp Status. No account, no ads, no tracking.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://osamabinjannat.github.io/zuno/">
 <meta property="og:title" content="ZUNO · Your media. Your way.">
-<meta property="og:description" content="Save videos and photos from Instagram, TikTok, X, Facebook, Pinterest, Bluesky and WhatsApp Status. No account, no tracking.">
-<meta property="og:image" content="assets/banner.svg">
+<meta property="og:description" content="Save videos, photos and audio from Instagram, TikTok, X, Facebook, Pinterest, Bluesky and WhatsApp Status. Free, no account, no tracking.">
+<meta property="og:image" content="https://osamabinjannat.github.io/zuno/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0A0A0F">
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="assets/favicon.png">
 <style>
   :root {
     --bg: #0A0A0F; --surface: #13131B; --high: #1B1B26; --outline: #262633;
-    --text: #F4F4F8; --dim: #9A9AAE; --violet: #7C5CFF; --pink: #FF4D8D; --amber: #FFB547; --mint: #3DDC97;
+    --text: #F4F4F8; --dim: #9A9AAE; --faint: #6A6A80;
+    --violet: #7C5CFF; --pink: #FF4D8D; --amber: #FFB547; --mint: #3DDC97;
     --brand: linear-gradient(100deg, var(--violet), var(--pink) 55%, var(--amber));
+    --radius: 24px;
   }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
   body {
-    margin: 0; background: var(--bg); color: var(--text);
+    margin: 0; background: var(--bg); color: var(--text); overflow-x: hidden;
     font: 16px/1.6 Inter, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    background-image:
-      radial-gradient(900px 600px at 10% -10%, rgba(124, 92, 255, .22), transparent 70%),
-      radial-gradient(700px 500px at 100% 10%, rgba(255, 77, 141, .12), transparent 70%);
-    background-repeat: no-repeat;
+    -webkit-font-smoothing: antialiased;
   }
   a { color: inherit; }
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  img { display: block; max-width: 100%; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+  .grad { background: var(--brand); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
-  nav { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
-  .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
-  .brand img { width: 40px; height: 40px; }
-  .brand b { font-size: 22px; letter-spacing: 3px; font-weight: 900; background: var(--brand); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  nav .links { display: flex; gap: 22px; font-size: 15px; }
-  nav .links a { color: var(--dim); text-decoration: none; }
+  /* ---------- nav ---------- */
+  nav {
+    position: sticky; top: 0; z-index: 50;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    background: rgba(10, 10, 15, .72); border-bottom: 1px solid transparent; transition: border-color .2s;
+  }
+  nav.scrolled { border-bottom-color: var(--outline); }
+  nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 68px; }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .brand img { width: 36px; height: 36px; }
+  .brand b { font-size: 20px; letter-spacing: 3px; font-weight: 900; }
+  nav .links { display: flex; align-items: center; gap: 26px; font-size: 15px; }
+  nav .links a { color: var(--dim); text-decoration: none; transition: color .15s; }
   nav .links a:hover { color: var(--text); }
+  nav .links .mini { color: #fff; background: var(--brand); padding: 8px 16px; border-radius: 12px; font-weight: 600; }
 
-  .hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; padding: 40px 0 80px; }
-  .eyebrow { display: inline-flex; gap: 8px; align-items: center; padding: 6px 14px; border-radius: 99px; background: var(--high); border: 1px solid var(--outline); color: var(--dim); font-size: 14px; }
-  .eyebrow i { width: 8px; height: 8px; border-radius: 50%; background: var(--mint); }
-  h1 { font-size: clamp(40px, 6vw, 68px); line-height: 1.05; margin: 20px 0 18px; letter-spacing: -1.5px; }
-  h1 span { background: var(--brand); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .lead { color: var(--dim); font-size: 19px; max-width: 520px; }
-  .cta { display: flex; flex-wrap: wrap; gap: 14px; margin: 30px 0 22px; }
-  .btn { display: inline-flex; align-items: center; gap: 10px; padding: 15px 26px; border-radius: 18px; font-weight: 600; text-decoration: none; transition: transform .15s, box-shadow .15s; }
-  .btn.primary { background: var(--brand); color: #fff; box-shadow: 0 10px 30px -10px rgba(255, 77, 141, .6); }
-  .btn.ghost { border: 1px solid var(--outline); background: var(--surface); }
-  .btn:hover { transform: translateY(-2px); }
-  .platforms { display: flex; gap: 10px; align-items: center; color: var(--dim); font-size: 14px; }
-  .platforms span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 12px; background: var(--high); }
-  .platforms em { width: 10px; height: 10px; border-radius: 50%; }
+  /* ---------- hero ---------- */
+  .hero { position: relative; padding: 56px 0 40px; }
+  .hero::before {
+    content: ""; position: absolute; inset: -200px -20vw 0; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(600px 420px at 18% 22%, rgba(124, 92, 255, .32), transparent 70%),
+      radial-gradient(520px 380px at 82% 18%, rgba(255, 77, 141, .20), transparent 70%),
+      radial-gradient(520px 360px at 70% 78%, rgba(255, 181, 71, .12), transparent 70%);
+    animation: drift 16s ease-in-out infinite alternate;
+  }
+  @keyframes drift { to { transform: translate3d(0, 30px, 0) scale(1.05); } }
+  .hero .wrap { display: grid; grid-template-columns: 1.02fr 1fr; gap: 40px; align-items: center; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; border-radius: 99px;
+    background: var(--high); border: 1px solid var(--outline); color: var(--dim); font-size: 14px; text-decoration: none;
+  }
+  .pill b { background: var(--brand); color: #fff; font-size: 12px; padding: 3px 10px; border-radius: 99px; }
+  .pill:hover { color: var(--text); }
+  h1 { font-size: clamp(46px, 6.6vw, 82px); line-height: 1; margin: 22px 0 20px; letter-spacing: -2.5px; font-weight: 850; }
+  .lead { color: var(--dim); font-size: clamp(17px, 1.6vw, 20px); max-width: 540px; margin: 0; }
+  .cta { display: flex; flex-wrap: wrap; gap: 14px; margin: 32px 0 18px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 12px; padding: 16px 26px; border-radius: 18px;
+    font-weight: 650; text-decoration: none; transition: transform .15s, box-shadow .2s;
+  }
+  .btn svg { width: 20px; height: 20px; flex: none; }
+  .btn.primary { background: var(--brand); color: #fff; box-shadow: 0 14px 36px -12px rgba(255, 77, 141, .7); }
+  .btn.primary:hover { transform: translateY(-2px); box-shadow: 0 20px 44px -12px rgba(255, 77, 141, .8); }
+  .btn.ghost { border: 1px solid var(--outline); background: rgba(19, 19, 27, .7); }
+  .btn.ghost:hover { transform: translateY(-2px); border-color: #3a3a4c; }
+  .btn small { display: block; font-weight: 500; font-size: 12px; opacity: .85; margin-top: 1px; }
+  .btn .two { line-height: 1.15; text-align: left; }
+  .ticks { display: flex; flex-wrap: wrap; gap: 8px 20px; color: var(--dim); font-size: 14px; padding: 0; margin: 0; list-style: none; }
+  .ticks li { display: flex; align-items: center; gap: 7px; }
+  .ticks li::before { content: ""; width: 16px; height: 16px; border-radius: 50%; background: rgba(61, 220, 151, .16) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.3l2.2 2.2 4.8-5' stroke='%233DDC97' stroke-width='1.8' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat; }
 
-  .stage { position: relative; display: flex; justify-content: center; }
-  .stage .phone { width: min(330px, 80vw); filter: drop-shadow(0 30px 60px rgba(124, 92, 255, .35)); animation: float 6s ease-in-out infinite; }
-  .stage .buddy { position: absolute; width: 120px; left: -10px; bottom: 40px; cursor: pointer; animation: bob 3.2s ease-in-out infinite; }
-  .stage .buddy.hop { animation: hop .6s ease-out; }
-  .bubble { position: absolute; left: 90px; bottom: 165px; background: var(--high); border: 1px solid var(--outline); padding: 10px 14px; border-radius: 16px; font-size: 14px; max-width: 220px; opacity: 0; transform: translateY(6px); transition: .3s; pointer-events: none; }
+  .stage { position: relative; height: 640px; }
+  .phone { position: absolute; width: 270px; filter: drop-shadow(0 30px 50px rgba(0, 0, 0, .55)); transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
+  .phone.mid { left: 50%; top: 10px; width: 300px; transform: translateX(-50%); z-index: 3; filter: drop-shadow(0 34px 60px rgba(124, 92, 255, .45)); animation: float 7s ease-in-out infinite; }
+  .phone.left { left: 0; top: 70px; transform: rotate(-9deg); z-index: 1; opacity: .9; }
+  .phone.right { right: 0; top: 70px; transform: rotate(9deg); z-index: 2; opacity: .9; }
+  .stage:hover .phone.left { transform: rotate(-12deg) translateX(-14px); }
+  .stage:hover .phone.right { transform: rotate(12deg) translateX(14px); }
+  @keyframes float { 50% { transform: translateX(-50%) translateY(-12px); } }
+  .orb { position: absolute; width: 48px; height: 48px; z-index: 4; filter: drop-shadow(0 8px 16px rgba(0, 0, 0, .5)); animation: bob 5s ease-in-out infinite; }
+  .orb.o2 { animation-delay: -1s; } .orb.o3 { animation-delay: -2s; } .orb.o4 { animation-delay: -3s; } .orb.o5 { animation-delay: -4s; }
+  @keyframes bob { 50% { transform: translateY(-10px) rotate(4deg); } }
+  .buddy { position: absolute; z-index: 5; left: 8%; bottom: 8px; width: 112px; cursor: pointer; animation: bob 3.4s ease-in-out infinite; }
+  .buddy.hop { animation: hop .6s ease-out; }
+  @keyframes hop { 40% { transform: translateY(-46px) scale(1.08) rotate(-6deg); } 100% { transform: none; } }
+  .bubble {
+    position: absolute; z-index: 6; left: calc(8% + 96px); bottom: 104px; background: var(--high); border: 1px solid var(--outline);
+    padding: 10px 14px; border-radius: 16px 16px 16px 4px; font-size: 14px; max-width: 220px;
+    opacity: 0; transform: translateY(6px); transition: .3s; pointer-events: none;
+  }
   .bubble.show { opacity: 1; transform: none; }
-  @keyframes float { 50% { transform: translateY(-14px); } }
-  @keyframes bob { 50% { transform: translateY(-8px) rotate(-3deg); } }
-  @keyframes hop { 40% { transform: translateY(-40px) scale(1.08); } 100% { transform: none; } }
 
-  section { padding: 70px 0; }
-  h2 { font-size: clamp(30px, 4vw, 42px); margin: 0 0 12px; letter-spacing: -.5px; }
-  .sub { color: var(--dim); margin: 0 0 40px; max-width: 620px; }
-  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
-  .card { background: var(--surface); border: 1px solid var(--outline); border-radius: 24px; padding: 26px; }
-  .card .ic { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 22px; background: var(--high); margin-bottom: 16px; }
-  .card h3 { margin: 0 0 6px; font-size: 18px; }
+  /* ---------- marquee ---------- */
+  .marquee { border-block: 1px solid var(--outline); background: rgba(19, 19, 27, .6); overflow: hidden; padding: 18px 0; margin-top: 30px;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+  .track { display: flex; gap: 46px; width: max-content; animation: scroll 38s linear infinite; }
+  .marquee:hover .track { animation-play-state: paused; }
+  .track span { display: flex; align-items: center; gap: 12px; color: var(--dim); font-weight: 600; white-space: nowrap; }
+  .track img { width: 30px; height: 30px; }
+  .track em { font-style: normal; font-size: 11px; font-weight: 600; color: var(--faint); border: 1px solid var(--outline); border-radius: 99px; padding: 1px 8px; }
+  @keyframes scroll { to { transform: translateX(calc(-50% - 23px)); } }
+
+  /* ---------- sections ---------- */
+  section { padding: 96px 0 10px; }
+  .kicker { color: var(--pink); font-weight: 700; font-size: 13px; letter-spacing: 1.6px; text-transform: uppercase; margin: 0 0 10px; }
+  h2 { font-size: clamp(32px, 4.2vw, 48px); line-height: 1.08; margin: 0 0 14px; letter-spacing: -1px; }
+  .sub { color: var(--dim); margin: 0 0 44px; max-width: 640px; font-size: 18px; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; padding-top: 56px; }
+  .stat { background: var(--surface); border: 1px solid var(--outline); border-radius: 20px; padding: 22px 24px; }
+  .stat b { display: block; font-size: 34px; letter-spacing: -1px; }
+  .stat span { color: var(--dim); font-size: 14px; }
+
+  .bento { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--outline); border-radius: var(--radius); padding: 28px; position: relative; overflow: hidden; }
+  .card h3 { margin: 0 0 8px; font-size: 20px; }
   .card p { margin: 0; color: var(--dim); font-size: 15px; }
-  .new { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--brand); color: #fff; vertical-align: middle; margin-left: 6px; }
+  .card .ic { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; font-size: 23px; background: var(--high); margin-bottom: 18px; }
+  .card .ic svg { width: 24px; height: 24px; }
+  .span3 { grid-column: span 3; } .span2 { grid-column: span 2; } .span4 { grid-column: span 4; }
+  .card.feature { background: linear-gradient(160deg, rgba(124, 92, 255, .22), rgba(19, 19, 27, 1) 55%); }
+  .card.feature::after { content: ""; position: absolute; right: -60px; bottom: -60px; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 77, 141, .25), transparent 70%); }
+  .mini-icons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; position: relative; z-index: 1; }
+  .mini-icons img { width: 34px; height: 34px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 99px; background: var(--brand); color: #fff; vertical-align: 3px; margin-left: 8px; }
 
-  .shots { display: flex; gap: 16px; overflow-x: auto; padding: 10px 4px 26px; scroll-snap-type: x mandatory; }
-  .shots figure { margin: 0; flex: 0 0 248px; scroll-snap-align: center; text-align: center; }
-  .shots img { width: 100%; filter: drop-shadow(0 20px 40px rgba(0, 0, 0, .5)); }
-  .shots figcaption { color: var(--dim); font-size: 14px; margin-top: 8px; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; counter-reset: s; }
+  .steps .card::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--brand); font-weight: 800; margin-bottom: 16px; }
 
-  .steps { counter-reset: s; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
-  .steps .card::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--brand); font-weight: 700; margin-bottom: 14px; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--outline); border-radius: var(--radius); overflow: hidden; }
+  th, td { text-align: left; padding: 16px 20px; border-bottom: 1px solid var(--outline); font-size: 15px; }
+  th { color: var(--dim); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; background: var(--high); }
+  tr:last-child td { border-bottom: none; }
+  td.p { display: flex; align-items: center; gap: 12px; font-weight: 600; }
+  td.p img { width: 28px; height: 28px; }
+  .yes { color: var(--mint); font-weight: 600; white-space: nowrap; } .srv { color: var(--amber); font-weight: 600; white-space: nowrap; }
+  td small { color: var(--faint); }
 
-  .download { text-align: center; background: var(--surface); border: 1px solid var(--outline); border-radius: 32px; padding: 56px 24px; position: relative; overflow: hidden; }
-  .download::before { content: ""; position: absolute; inset: 0; background: radial-gradient(500px 260px at 50% 0, rgba(124, 92, 255, .25), transparent 70%); }
-  .download > * { position: relative; }
-  .download img { width: 90px; }
-  .download small { display: block; color: var(--dim); margin-top: 16px; }
+  .shots { display: flex; gap: 22px; overflow-x: auto; padding: 8px 4px 28px; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+  .shots figure { margin: 0; flex: 0 0 250px; scroll-snap-align: center; text-align: center; }
+  .shots img { width: 100%; filter: drop-shadow(0 20px 36px rgba(0, 0, 0, .55)); transition: transform .3s; }
+  .shots figure:hover img { transform: translateY(-6px); }
+  .shots figcaption { color: var(--dim); font-size: 14px; margin-top: 10px; }
 
-  details { background: var(--surface); border: 1px solid var(--outline); border-radius: 18px; padding: 18px 22px; margin-bottom: 12px; }
-  summary { cursor: pointer; font-weight: 600; }
+  .get { display: grid; grid-template-columns: 1.4fr 1fr; gap: 32px; align-items: center; background: var(--surface); border: 1px solid var(--outline); border-radius: 32px; padding: 48px; position: relative; overflow: hidden; }
+  .get::before { content: ""; position: absolute; inset: 0; background: radial-gradient(520px 300px at 15% 0, rgba(124, 92, 255, .28), transparent 70%), radial-gradient(420px 260px at 100% 100%, rgba(255, 77, 141, .16), transparent 70%); }
+  .get > * { position: relative; }
+  .get ol { color: var(--dim); padding-left: 20px; margin: 22px 0 0; }
+  .get ol li { margin: 6px 0; }
+  .qr { justify-self: center; text-align: center; background: var(--high); border: 1px solid var(--outline); border-radius: 24px; padding: 22px; }
+  .qr img { width: 180px; height: 180px; }
+  .qr span { display: block; color: var(--dim); font-size: 14px; margin-top: 10px; }
+
+  details { background: var(--surface); border: 1px solid var(--outline); border-radius: 18px; padding: 18px 22px; margin-bottom: 12px; transition: border-color .2s; }
+  details[open] { border-color: #3a3a4c; }
+  summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; color: var(--dim); font-size: 22px; line-height: 1; transition: transform .2s; }
+  details[open] summary::after { transform: rotate(45deg); }
   details p { color: var(--dim); margin: 12px 0 0; }
 
-  footer { border-top: 1px solid var(--outline); padding: 34px 0 50px; color: var(--dim); font-size: 14px; }
-  footer .row { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+  footer { border-top: 1px solid var(--outline); margin-top: 96px; padding: 36px 0 56px; color: var(--dim); font-size: 14px; }
+  footer .row { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+  footer .row > div { max-width: 560px; }
+  footer a { color: var(--text); }
 
-  @media (max-width: 860px) {
-    .hero { grid-template-columns: 1fr; text-align: center; }
+  .reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s, transform .6s; }
+  .reveal.in { opacity: 1; transform: none; }
+
+  @media (max-width: 980px) {
+    .hero .wrap { grid-template-columns: 1fr; text-align: center; }
     .lead { margin: 0 auto; }
-    .cta, .platforms { justify-content: center; flex-wrap: wrap; }
-    .grid, .steps { grid-template-columns: 1fr; }
-    nav .links a:not(.gh) { display: none; }
-    .stage .buddy { left: 0; width: 90px; }
-    .bubble { left: 60px; bottom: 130px; }
+    .cta, .ticks { justify-content: center; }
+    .stage { height: 560px; max-width: 520px; margin: 0 auto; width: 100%; }
+    .bento { grid-template-columns: 1fr 1fr; }
+    .span3, .span2, .span4 { grid-column: span 1; }
+    .card.feature { grid-column: span 2; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .get { grid-template-columns: 1fr; padding: 32px; }
   }
-  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  @media (max-width: 640px) {
+    .stat b { font-size: 28px; }
+    nav .links a:not(.mini) { display: none; }
+    .stage { height: 470px; }
+    .phone { width: 180px; } .phone.mid { width: 222px; }
+    .phone.left { left: -12px; } .phone.right { right: -12px; }
+    .orb { display: none; }
+    .buddy { width: 84px; left: 2%; }
+    .bubble { left: calc(2% + 74px); bottom: 80px; }
+    .bento, .steps { grid-template-columns: 1fr; }
+    .card.feature { grid-column: span 1; }
+    th:nth-child(3), td:nth-child(3) { display: none; }
+    .qr { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before { animation: none !important; transition: none !important; }
+    .reveal { opacity: 1; transform: none; }
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <nav>
-    <a class="brand" href="#"><img src="assets/logo.svg" alt=""><b>ZUNO</b></a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="ig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A78BFA"/><stop offset=".55" stop-color="#F472B6"/><stop offset="1" stop-color="#FDBA74"/></linearGradient></defs></svg>
+
+<nav id="nav">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="assets/logo.svg" alt=""><b class="grad">ZUNO</b></a>
     <div class="links">
       <a href="#features">Features</a>
-      <a href="#screens">Screens</a>
+      <a href="#platforms">Platforms</a>
       <a href="#faq">FAQ</a>
-      <a class="gh" href="https://github.com/osamabinjannat/zuno">GitHub</a>
+      <a href="https://github.com/osamabinjannat/zuno">GitHub</a>
+      <a class="mini" href="#download">Download</a>
     </div>
-  </nav>
+  </div>
+</nav>
 
-  <header class="hero">
+<header class="hero">
+  <div class="wrap">
     <div>
-      <span class="eyebrow"><i></i>Free for Android · No account needed</span>
-      <h1>Your media.<br><span>Your way.</span></h1>
-      <p class="lead">ZUNO saves videos, photos and audio from Instagram, TikTok, X, Facebook, Pinterest, Bluesky and WhatsApp Status straight to your gallery. Paste a link or share it to ZUNO, and it's saved in one tap.</p>
+      <a class="pill" href="https://github.com/osamabinjannat/zuno/releases/latest"><b>NEW</b><span id="pillText">Facebook support and a better player</span></a>
+      <h1>Your media.<br><span class="grad">Your way.</span></h1>
+      <p class="lead">Save videos, photos and audio from Instagram, TikTok, X, Facebook, Pinterest, Bluesky and WhatsApp Status, straight to your gallery. Paste a link or share it to ZUNO. That's it.</p>
       <div class="cta">
-        <a class="btn primary" href="https://github.com/osamabinjannat/zuno/releases/latest">⬇ Download the APK</a>
-        <a class="btn ghost" href="https://github.com/osamabinjannat/zuno">View on GitHub</a>
+        <a class="btn primary apk-link" href="https://github.com/osamabinjannat/zuno/releases/latest">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>
+          <span class="two">Download for Android<small class="apk-meta">Free · Android 8.0+</small></span>
+        </a>
+        <a class="btn ghost" href="#how">See how it works</a>
       </div>
-      <div class="platforms">
-        <span><em style="background:#E1306C"></em>Instagram</span>
-        <span><em style="background:#FE2C55"></em>TikTok</span>
-        <span><em style="background:#fff"></em>X</span>
-        <span><em style="background:#0866FF"></em>Facebook</span>
-        <span><em style="background:#E60023"></em>Pinterest</span>
-        <span><em style="background:#1185FE"></em>Bluesky</span>
-        <span><em style="background:#25D366"></em>WhatsApp</span>
-      </div>
+      <ul class="ticks">
+        <li>No account</li><li>No ads</li><li>No tracking</li><li>Open source</li>
+      </ul>
     </div>
-    <div class="stage">
-      <img class="phone" src="assets/mockup-home.svg" alt="ZUNO home screen with a fetched Instagram video">
-      <img class="buddy" id="buddy" src="assets/mascot.svg" alt="Zuno the mascot" title="Tap me">
+
+    <div class="stage" aria-hidden="true">
+      <img class="phone left" src="assets/mockup-status.svg" alt="">
+      <img class="phone right" src="assets/mockup-library.svg" alt="">
+      <img class="phone mid" src="assets/mockup-home.svg" alt="">
+      <img class="orb" src="assets/icons/instagram.svg" alt="" style="left:6%;top:4%">
+      <img class="orb o2" src="assets/icons/tiktok.svg" alt="" style="right:4%;top:10%">
+      <img class="orb o3" src="assets/icons/facebook.svg" alt="" style="right:-2%;top:52%">
+      <img class="orb o4" src="assets/icons/x.svg" alt="" style="left:-2%;top:44%">
+      <img class="orb o5" src="assets/icons/pinterest.svg" alt="" style="right:16%;bottom:2%">
+      <img class="buddy" id="buddy" src="assets/mascot.svg" alt="" title="Tap me">
       <div class="bubble" id="bubble">Hi, I'm Zuno!</div>
     </div>
-  </header>
+  </div>
+
+  <div class="marquee" aria-label="Supported platforms">
+    <div class="track" id="track"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="stats reveal">
+    <div class="stat"><b class="grad">10</b><span>platforms in one app</span></div>
+    <div class="stat"><b class="grad">~2 MB</b><span>smaller than a single photo</span></div>
+    <div class="stat"><b class="grad">0</b><span>ads, trackers or sign-ups</span></div>
+    <div class="stat"><b class="grad">1 tap</b><span>from link to gallery</span></div>
+  </div>
 
   <section id="features">
-    <h2>Everything you need, nothing you don't</h2>
-    <p class="sub">A 2 MB app, a dark design that's easy on the eyes, and no sign-up, ads or tracking.</p>
-    <div class="grid">
-      <div class="card"><div class="ic">🔗</div><h3>Paste and go</h3><p>ZUNO spots the platform as soon as you paste, offers to fetch links you've just copied, and opens straight from the share menu.</p></div>
-      <div class="card"><div class="ic">🎚️</div><h3>Pick your quality</h3><p>Preview before saving, choose Best, 1080p, 720p and more, and pick the items you want from carousels.</p></div>
-      <div class="card"><div class="ic">💬</div><h3>WhatsApp Status</h3><p>Save statuses you've already viewed, from WhatsApp and WhatsApp Business, kept apart so you always know which is which.</p></div>
-      <div class="card"><div class="ic">📥</div><h3>Background downloads<span class="new">NEW</span></h3><p>Leave the app while files save. A notification shows progress and tells you when everything's in your gallery.</p></div>
-      <div class="card"><div class="ic">📋</div><h3>Several links at once<span class="new">NEW</span></h3><p>Paste a whole list of links and ZUNO queues them all, three downloads at a time.</p></div>
-      <div class="card"><div class="ic">🎵</div><h3>Audio only<span class="new">NEW</span></h3><p>Keep just the sound from a video, saved as an audio file in your Music folder.</p></div>
-      <div class="card"><div class="ic">🌐</div><h3>More platforms<span class="new">NEW</span></h3><p>Facebook videos, Pinterest pins and Bluesky posts save directly. Add an optional media server to unlock YouTube, Reddit, Snapchat and more.</p></div>
-      <div class="card"><div class="ic">▶️</div><h3>A proper player<span class="new">NEW</span></h3><p>Full-screen playback with a seek bar, mute, and double-tap to skip 10 seconds.</p></div>
-      <div class="card"><div class="ic">🔒</div><h3>Private by design</h3><p>No account, no logins, no analytics. Your history stays on your phone and out of backups.</p></div>
-      <div class="card"><div class="ic">🔔</div><h3>Update alerts<span class="new">NEW</span></h3><p>ZUNO checks for new versions and installs them for you, so you're never stuck on an old one.</p></div>
-      <div class="card"><div class="ic">✨</div><h3>Meet Zuno</h3><p>A small mascot who reacts to what you do. It cheers when a save finishes. Tap it five times and see what happens.</p></div>
+    <p class="kicker">Features</p>
+    <h2>Everything you need.<br>Nothing you don't.</h2>
+    <p class="sub">A fast, focused app with a dark design that's easy on the eyes.</p>
+    <div class="bento">
+      <div class="card feature span4 reveal">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="url(#ig)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></div>
+        <h3>Paste, share, done</h3>
+        <p>ZUNO recognises the platform the moment you paste. It offers to fetch links you've just copied, and opens straight from any app's Share menu.</p>
+        <div class="mini-icons" id="miniIcons"></div>
+      </div>
+      <div class="card span2 reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="url(#ig)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></div><h3>Pick your quality</h3><p>Preview first, then choose Best, 1080p, 720p or HD/SD. Pick the items you want from carousels.</p></div>
+      <div class="card span2 reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="url(#ig)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.7A8.5 8.5 0 1 1 21 11.5z"/></svg></div><h3>WhatsApp Status</h3><p>Save statuses you've viewed, from WhatsApp and WhatsApp Business, kept apart.</p></div>
+      <div class="card span2 reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="url(#ig)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg></div><h3>Background downloads</h3><p>Leave the app while files save. A notification tracks progress.</p></div>
+      <div class="card span2 reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="url(#ig)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></div><h3>Many links at once</h3><p>Paste a whole list and ZUNO queues them all, three at a time.</p></div>
+      <div class="card span2 reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="url(#ig)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div><h3>Audio only</h3><p>Keep just the sound from a video, saved to your Music folder.</p></div>
+      <div class="card span2 reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="url(#ig)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="M10 9l5 3-5 3z"/></svg></div><h3>A proper player<span class="tag">NEW</span></h3><p>Full screen, seek bar, mute, and double-tap to skip 10 seconds.</p></div>
+      <div class="card span2 reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="url(#ig)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div><h3>Update alerts</h3><p>ZUNO tells you when a new version is out and installs it for you.</p></div>
+      <div class="card span3 reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="url(#ig)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div><h3>Private by design</h3><p>No account, no logins, no analytics, no servers of ours. Your history stays on your phone and out of backups.</p></div>
+      <div class="card span3 reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="url(#ig)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 17l.8 2.2L22 20l-2.2.8L19 23l-.8-2.2L16 20l2.2-.8z"/></svg></div><h3>Meet Zuno</h3><p>A small mascot who reacts to what you do and cheers when a save finishes. Tap it five times and see what happens.</p></div>
     </div>
+  </section>
+
+  <section id="how">
+    <p class="kicker">How it works</p>
+    <h2>Three steps. About five seconds.</h2>
+    <p class="sub">No sign-up, no setup.</p>
+    <div class="steps">
+      <div class="card reveal"><h3>Copy a link</h3><p>In Instagram, TikTok, X or Facebook, tap Share → Copy link. Or tap Share → ZUNO to skip the next step.</p></div>
+      <div class="card reveal"><h3>Open ZUNO</h3><p>It spots the copied link and offers to fetch it. Preview it, then choose the quality or audio only.</p></div>
+      <div class="card reveal"><h3>Tap Download</h3><p>Done. Find it in your gallery under ZUNO, or in the app's Library.</p></div>
+    </div>
+  </section>
+
+  <section id="platforms">
+    <p class="kicker">Platforms</p>
+    <h2>Where ZUNO works</h2>
+    <p class="sub">Most platforms work right away. A few need an optional media server: a free, cobalt-compatible server you run yourself or are allowed to use.</p>
+    <table class="reveal">
+      <thead><tr><th>Platform</th><th>Works</th><th>What you can save</th></tr></thead>
+      <tbody>
+        <tr><td class="p"><img src="assets/icons/instagram.svg" alt="">Instagram</td><td class="yes">Built in</td><td>Public posts, reels, carousels <small>(some reels need a server)</small></td></tr>
+        <tr><td class="p"><img src="assets/icons/tiktok.svg" alt="">TikTok</td><td class="yes">Built in</td><td>Public videos and photo slideshows</td></tr>
+        <tr><td class="p"><img src="assets/icons/x.svg" alt="">X (Twitter)</td><td class="yes">Built in</td><td>Photos, videos and GIFs, every quality</td></tr>
+        <tr><td class="p"><img src="assets/icons/facebook.svg" alt="">Facebook</td><td class="yes">Built in</td><td>Public videos and reels in HD or SD</td></tr>
+        <tr><td class="p"><img src="assets/icons/pinterest.svg" alt="">Pinterest</td><td class="yes">Built in</td><td>Full-size images and video pins</td></tr>
+        <tr><td class="p"><img src="assets/icons/bluesky.svg" alt="">Bluesky</td><td class="yes">Built in</td><td>Full-size photos and original videos</td></tr>
+        <tr><td class="p"><img src="assets/icons/whatsapp.svg" alt="">WhatsApp</td><td class="yes">Built in</td><td>Statuses you've viewed, including Business</td></tr>
+        <tr><td class="p"><img src="assets/icons/youtube.svg" alt="">YouTube</td><td class="srv">With a server</td><td>Videos and Shorts</td></tr>
+        <tr><td class="p"><img src="assets/icons/reddit.svg" alt="">Reddit</td><td class="srv">With a server</td><td>Videos, images and GIFs</td></tr>
+        <tr><td class="p"><img src="assets/icons/snapchat.svg" alt="">Snapchat</td><td class="srv">With a server</td><td>Public Spotlight and Stories</td></tr>
+      </tbody>
+    </table>
   </section>
 
   <section id="screens">
-    <h2>A closer look</h2>
+    <p class="kicker">A closer look</p>
+    <h2>Designed to feel effortless</h2>
     <p class="sub">Illustrations of the app's screens. The pictures in them are placeholders.</p>
     <div class="shots">
-      <figure><img src="assets/mockup-home.svg" alt="Home screen"><figcaption>Home: paste, preview, save</figcaption></figure>
-      <figure><img src="assets/mockup-status.svg" alt="Status screen"><figcaption>Status: WhatsApp and Business</figcaption></figure>
-      <figure><img src="assets/mockup-library.svg" alt="Library screen"><figcaption>Library: everything you've saved</figcaption></figure>
-      <figure><img src="assets/mockup-settings.svg" alt="Settings screen"><figcaption>Settings: account and updates</figcaption></figure>
-    </div>
-  </section>
-
-  <section>
-    <h2>How it works</h2>
-    <p class="sub">Three steps, about five seconds.</p>
-    <div class="steps">
-      <div class="card"><h3>Copy a link</h3><p>In Instagram, TikTok or X, tap Share → Copy link. Or Share → ZUNO to skip the next step.</p></div>
-      <div class="card"><h3>Open ZUNO</h3><p>It sees the link on your clipboard and offers to fetch it. Choose the quality, or audio only.</p></div>
-      <div class="card"><h3>Tap Download</h3><p>Done. Find it in your gallery under ZUNO, or in the app's Library.</p></div>
+      <figure><img src="assets/mockup-home.svg" alt="Home screen" loading="lazy"><figcaption>Home: paste, preview, save</figcaption></figure>
+      <figure><img src="assets/mockup-status.svg" alt="Status screen" loading="lazy"><figcaption>Status: WhatsApp and Business</figcaption></figure>
+      <figure><img src="assets/mockup-library.svg" alt="Library screen" loading="lazy"><figcaption>Library: everything you've saved</figcaption></figure>
+      <figure><img src="assets/mockup-settings.svg" alt="Settings screen" loading="lazy"><figcaption>Settings: server and updates</figcaption></figure>
     </div>
   </section>
 
   <section id="download">
-    <div class="download">
-      <img src="assets/mascot-excited.svg" alt="">
-      <h2>Get ZUNO</h2>
-      <p class="sub" style="margin:0 auto 26px">For Android 8.0 and newer. About 2 MB.</p>
-      <a class="btn primary" href="https://github.com/osamabinjannat/zuno/releases/latest">⬇ Download the latest APK</a>
-      <small>Open the file on your phone and allow "Install unknown apps" when asked.</small>
+    <div class="get reveal">
+      <div>
+        <p class="kicker">Get ZUNO</p>
+        <h2>Free. Tiny. Yours.</h2>
+        <p class="sub" style="margin-bottom:26px">For Android 8.0 and newer. <span class="apk-size">About 2 MB.</span></p>
+        <a class="btn primary apk-link" href="https://github.com/osamabinjannat/zuno/releases/latest">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>
+          <span class="two">Download the APK<small class="apk-meta">Free · Android 8.0+</small></span>
+        </a>
+        <ol>
+          <li>Open the downloaded file on your phone.</li>
+          <li>If asked, allow your browser to <b>Install unknown apps</b>.</li>
+          <li>Tap Install. ZUNO tells you about future updates.</li>
+        </ol>
+      </div>
+      <div class="qr">
+        <img src="assets/qr-download.svg" alt="QR code linking to the latest ZUNO download">
+        <span>On a computer? Scan with your phone.</span>
+      </div>
     </div>
   </section>
 
   <section id="faq">
+    <p class="kicker">FAQ</p>
     <h2>Questions</h2>
+    <details><summary>Is ZUNO safe to install?</summary><p>Yes. It's open source, so anyone can read the code on GitHub, and every release is built from that code and signed with the same key. Android asks you to allow "unknown apps" only because ZUNO isn't installed from the Play Store.</p></details>
+    <details><summary>Why isn't ZUNO on Google Play?</summary><p>Google Play generally doesn't accept apps that save media from other platforms. You get ZUNO from GitHub instead, and the app tells you when an update is out.</p></details>
+    <details><summary>Do I need an account?</summary><p>No. ZUNO never asks you to sign up or to log in to any platform.</p></details>
+    <details><summary>Why can't I save a private post?</summary><p>Private posts are only shared with the owner's followers, and ZUNO doesn't log in to any platform, so it only saves public posts. Stories and highlights need a login too, so they can't be saved either.</p></details>
     <details><summary>Can ZUNO download from YouTube?</summary><p>Only through a media server you add in Settings. ZUNO won't break YouTube's protection of its videos by itself, but a cobalt-compatible server you run or may use handles YouTube, Reddit, Snapchat and many more sites.</p></details>
-    <details><summary>Is ZUNO on Google Play?</summary><p>No. Download the APK from the GitHub releases page. ZUNO tells you inside the app when a new version is out.</p></details>
-    <details><summary>Do I need an account?</summary><p>No. ZUNO never asks you to sign up or to log in to Instagram, TikTok or X.</p></details>
-    <details><summary>Why can't I save a private post?</summary><p>Private posts are only shared with the owner's followers. ZUNO only saves public posts. Stories and highlights need a login too, so they can't be saved either.</p></details>
     <details><summary>Where do my files go?</summary><p>Videos go to Movies/ZUNO, photos to Pictures/ZUNO and audio to Music/ZUNO. They show up in your gallery and music apps.</p></details>
-    <details><summary>Does ZUNO collect my data?</summary><p>No. There are no ads, analytics or servers of ours. Your history stays on your phone and is left out of backups.</p></details>
+    <details><summary>Does ZUNO collect my data?</summary><p>No. There are no ads, analytics or servers of ours. ZUNO only contacts the platform a link belongs to, your media server if you set one, and GitHub to check for updates.</p></details>
   </section>
+</main>
 
-  <footer>
-    <div class="row">
-      <span>© ZUNO · Your media. Your way.</span>
-      <span>Only save content you own or have permission to use, and respect each platform's terms. ZUNO isn't affiliated with any of the platforms it supports.</span>
+<footer>
+  <div class="wrap row">
+    <div>
+      <a class="brand" href="#"><img src="assets/logo.svg" alt="" style="width:28px;height:28px"><b class="grad">ZUNO</b></a>
+      <p>Your media. Your way. Free and open source.</p>
     </div>
-  </footer>
-</div>
+    <div>
+      <p>Only save content you own or have permission to use, and respect each platform's terms and creators' rights. ZUNO isn't affiliated with any of the platforms it supports. Platform icons from <a href="https://simpleicons.org">Simple Icons</a>.</p>
+      <p><a href="https://github.com/osamabinjannat/zuno">Source code</a> · <a href="https://github.com/osamabinjannat/zuno/releases">All releases</a> · <a href="https://github.com/osamabinjannat/zuno/issues">Report a problem</a></p>
+    </div>
+  </div>
+</footer>
+
 <script>
-  const buddy = document.getElementById('buddy'), bubble = document.getElementById('bubble');
-  const lines = ["Hi, I'm Zuno!", "Paste a link and I'll fetch it.", "Share to ZUNO from any app.", "Audio only? I can do that too.", "Wheee! ✨"];
+  // Platform strip (doubled so the scroll loops seamlessly) and the mini icon row.
+  const platforms = [
+    ["instagram", "Instagram"], ["tiktok", "TikTok"], ["x", "X"], ["facebook", "Facebook"], ["pinterest", "Pinterest"],
+    ["bluesky", "Bluesky"], ["whatsapp", "WhatsApp Status"], ["youtube", "YouTube", 1], ["reddit", "Reddit", 1], ["snapchat", "Snapchat", 1],
+  ];
+  const item = ([k, n, s]) => `<span><img src="assets/icons/${k}.svg" alt="">${n}${s ? "<em>with server</em>" : ""}</span>`;
+  document.getElementById("track").innerHTML = platforms.map(item).join("") + platforms.map(item).join("");
+  document.getElementById("miniIcons").innerHTML = platforms.map(([k, n]) => `<img src="assets/icons/${k}.svg" alt="${n}" title="${n}">`).join("");
+
+  // Latest release: version in the pill, and the buttons download the APK directly.
+  fetch("https://api.github.com/repos/osamabinjannat/zuno/releases/latest")
+    .then(r => r.ok ? r.json() : Promise.reject())
+    .then(rel => {
+      const apk = (rel.assets || []).find(a => a.name.endsWith(".apk"));
+      const v = (rel.tag_name || "").replace(/^v/, "");
+      if (v) document.getElementById("pillText").textContent = `Version ${v} is out · see what's new`;
+      if (!apk) return;
+      const mb = (apk.size / 1048576).toFixed(1);
+      document.querySelectorAll(".apk-link").forEach(a => a.href = apk.browser_download_url);
+      document.querySelectorAll(".apk-meta").forEach(e => e.textContent = `Version ${v} · ${mb} MB · Android 8.0+`);
+      document.querySelectorAll(".apk-size").forEach(e => e.textContent = `Version ${v}, ${mb} MB.`);
+    })
+    .catch(() => {});
+
+  // Sticky nav border, and cards fading in as they scroll into view.
+  const nav = document.getElementById("nav");
+  addEventListener("scroll", () => nav.classList.toggle("scrolled", scrollY > 10), { passive: true });
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .12 });
+    document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+  } else {
+    document.querySelectorAll(".reveal").forEach(el => el.classList.add("in"));
+  }
+
+  // Zuno talks when tapped.
+  const buddy = document.getElementById("buddy"), bubble = document.getElementById("bubble");
+  const lines = ["Hi, I'm Zuno!", "Paste a link and I'll fetch it.", "Share to ZUNO from any app.", "Audio only? I can do that.", "Facebook too, now! ✨", "Wheee!"];
   let i = 0, t;
-  buddy.addEventListener('click', () => {
-    buddy.classList.remove('hop'); void buddy.offsetWidth; buddy.classList.add('hop');
-    buddy.src = 'assets/mascot-excited.svg';
-    bubble.textContent = lines[i++ % lines.length]; bubble.classList.add('show');
+  const say = (text, excited) => {
+    bubble.textContent = text; bubble.classList.add("show");
+    if (excited) buddy.src = "assets/mascot-excited.svg";
     clearTimeout(t);
-    t = setTimeout(() => { bubble.classList.remove('show'); buddy.src = 'assets/mascot.svg'; }, 2600);
+    t = setTimeout(() => { bubble.classList.remove("show"); buddy.src = "assets/mascot.svg"; }, 2600);
+  };
+  buddy.addEventListener("click", () => {
+    buddy.classList.remove("hop"); void buddy.offsetWidth; buddy.classList.add("hop");
+    say(lines[i++ % lines.length], true);
   });
-  setTimeout(() => { bubble.classList.add('show'); t = setTimeout(() => bubble.classList.remove('show'), 2600); }, 900);
+  setTimeout(() => say(lines[i++]), 1200);
 </script>
 </body>
 </html>

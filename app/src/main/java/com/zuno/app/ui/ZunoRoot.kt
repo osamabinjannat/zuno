@@ -1,5 +1,7 @@
 package com.zuno.app.ui
 
+import androidx.activity.compose.BackHandler
+import com.zuno.app.data.Platform
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import com.zuno.app.ui.screens.UpdateDialog
 import com.zuno.app.container
@@ -88,10 +90,14 @@ fun ZunoRoot(sharedLink: StateFlow<String?>, onLinkConsumed: () -> Unit) {
         link?.let {
             tab = Tab.HOME
             homeVm.onInput(it)
-            homeVm.fetch()
+            // Several links are left for the Queue button, which checks storage access first.
+            if (Platform.extractUrls(it).size <= 1) homeVm.fetch()
             onLinkConsumed()
         }
     }
+
+    // Back from another tab returns to Home instead of closing the app.
+    BackHandler(enabled = tab != Tab.HOME) { tab = Tab.HOME }
 
     val ctx = LocalContext.current
     // Keeps each tab's remembered state (scroll position, clipboard check, greeting) while it's hidden.

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <defs>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7C5CFF"/><stop offset="0.55" stop-color="#FF4D8D"/><stop offset="1" stop-color="#FFB547"/>
+    </linearGradient>
+    <linearGradient id="brandH" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7C5CFF"/><stop offset="0.55" stop-color="#FF4D8D"/><stop offset="1" stop-color="#FFB547"/>
+    </linearGradient>
+    <linearGradient id="zgrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8B6BFF"/><stop offset="0.55" stop-color="#FF4D8D"/><stop offset="1" stop-color="#FFB547"/>
+    </linearGradient>
+    <linearGradient id="ig" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#FEDA75"/><stop offset="0.3" stop-color="#FA7E1E"/><stop offset="0.55" stop-color="#D62976"/>
+      <stop offset="0.8" stop-color="#962FBF"/><stop offset="1" stop-color="#4F5BD5"/>
+    </linearGradient>
+    <radialGradient id="glowV" cx="0.1" cy="0.02" r="0.95"><stop offset="0" stop-color="#7C5CFF" stop-opacity="0.22"/><stop offset="1" stop-color="#7C5CFF" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glowP" cx="1" cy="0.12" r="0.75"><stop offset="0" stop-color="#FF4D8D" stop-opacity="0.12"/><stop offset="1" stop-color="#FF4D8D" stop-opacity="0"/></radialGradient>
+    <radialGradient id="markGlow" cx="0.37" cy="0.35" r="0.6"><stop offset="0" stop-color="#7C5CFF" stop-opacity="0.45"/><stop offset="1" stop-color="#7C5CFF" stop-opacity="0"/></radialGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0.55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.65"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#7C5CFF" flood-opacity="0.35"/></filter>
+    <clipPath id="screen"><rect width="390" height="844" rx="44"/></clipPath>
+  </defs><circle cx="24" cy="24" r="23.0" fill="#0866FF"/><g transform="translate(7.440000000000001,7.440000000000001) scale(1.38)"><path d="M 9.101 23.691 v -7.98 H 6.627 v -3.667 h 2.474 v -1.58 c 0 -4.085 1.848 -5.978 5.858 -5.978 .401 0 .955 .042 1.468 .103 a 8.68 8.68 0 0 1 1.141 .195 v 3.325 a 8.623 8.623 0 0 0 -.653 -.036 26.805 26.805 0 0 0 -.733 -.009 c -.707 0 -1.259 .096 -1.675 .309 a 1.686 1.686 0 0 0 -.679 .622 c -.258 .42 -.374 .995 -.374 1.752 v 1.297 h 3.919 l -.386 2.103 -.287 1.564 h -3.246 v 8.245 C 19.396 23.238 24 18.179 24 12.044 c 0 -6.627 -5.373 -12 -12 -12 s -12 5.373 -12 12 c 0 5.628 3.874 10.35 9.101 11.647 Z" fill="#fff" fill-rule="nonzero"/></g></svg>

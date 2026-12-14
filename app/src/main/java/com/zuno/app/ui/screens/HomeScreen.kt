@@ -275,7 +275,10 @@ fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -
                     if (text.isBlank()) ctx.toast("Clipboard is empty")
                     else {
                         vm.onInput(text)
-                        if (Platform.extractUrl(text) != null) { focus.clearFocus(); vm.fetch() }
+                        if (Platform.extractUrl(text) != null) {
+                            focus.clearFocus()
+                            if (Platform.extractUrls(text).size > 1) { askNotifications(); storageGate { vm.fetch() } } else vm.fetch()
+                        }
                     }
                 },
                 onClear = vm::clear,
@@ -582,21 +585,28 @@ private fun PlatformStrip(detected: Platform) {
             val active = p == detected
             val anyActive = detected != Platform.UNKNOWN
             val bg by animateColorAsState(if (active) Color(p.color).copy(alpha = 0.14f) else Z.SurfaceHigh, label = "bg")
-            val fg by animateColorAsState(if (active) Z.Text else Z.TextDim, label = "fg")
             val iconAlpha by animateFloatAsState(if (active || !anyActive) 1f else 0.35f, label = "alpha")
             val scale by animateFloatAsState(if (active) 1.12f else 1f, label = "scale")
             Column(
                 Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(bg)
                     .border(1.dp, if (active) Color(p.color).copy(alpha = 0.5f) else Color.Transparent, RoundedCornerShape(14.dp))
-                    .padding(horizontal = 6.dp, vertical = 10.dp),
+                    .padding(vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(Modifier.scale(scale).graphicsLayer { alpha = iconAlpha }) { PlatformBadge(p, 28.dp) }
-                Spacer(Modifier.height(6.dp))
-                FitText(p.label, color = fg, style = MaterialTheme.typography.labelMedium)
+                Box(Modifier.scale(scale).graphicsLayer { alpha = iconAlpha }) { PlatformBadge(p, 30.dp) }
             }
         }
     }
+    }
+    // One line naming the detected platform keeps every tile the same, whatever the font size.
+    val shown = detected.takeIf { it in STRIP }
+    AnimatedVisibility(shown != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+        val name = (shown ?: Platform.UNKNOWN)
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp, start = 4.dp)) {
+            Box(Modifier.size(8.dp).clip(CircleShape).background(Color(name.color)))
+            Spacer(Modifier.width(8.dp))
+            Text("${name.label} link detected", style = MaterialTheme.typography.labelLarge, color = Z.Text)
+        }
     }
     }
 }
@@ -756,7 +766,7 @@ private fun HowItWorks() {
         listOf(
             Triple(Icons.Rounded.ContentPaste, "Copy a link", "Use Share → Copy link in Instagram, TikTok or X. Or share straight to ZUNO."),
             Triple(Icons.Rounded.Bolt, "Fetch", "ZUNO detects the platform and finds the media."),
-            Triple(Icons.Rounded.TouchApp, "Tap download", "Saved to your gallery under Movies/ZUNO and Pictures/ZUNO."),
+            Triple(Icons.Rounded.TouchApp, "Tap download", "Saved to your gallery under Movies/ZUNO, Pictures/ZUNO and Music/ZUNO."),
         ).forEachIndexed { i, (icon, title, body) ->
             if (i > 0) Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.Top) {

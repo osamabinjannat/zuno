@@ -405,7 +405,17 @@ def brand():
         encoding="utf-8")
 
 
+def platform_icons():
+    """One round badge per platform, for the website."""
+    (OUT / "icons").mkdir(exist_ok=True)
+    for p in ["instagram", "tiktok", "x", "facebook", "youtube", "pinterest", "bluesky", "reddit", "snapchat", "whatsapp"]:
+        (OUT / "icons" / f"{p}.svg").write_text(
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">{defs()}{badge(p, 24, 24, 46)}</svg>',
+            encoding="utf-8")
+
+
 if __name__ == "__main__":
+    platform_icons()
     brand()
     home()
     status()

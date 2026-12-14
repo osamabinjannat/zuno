@@ -94,8 +94,14 @@ class Downloader(
             val call = http.newCall(rb.build())
             calls[task.id] = call
             val (uri, mime, written) = call.execute().use { resp ->
-                if (!resp.isSuccessful) throw IOException("Server responded with ${resp.code}")
-                val body = resp.body ?: throw IOException("Empty response")
+                if (!resp.isSuccessful) throw IOException(httpMessage(resp.code))
+                val body = resp.body ?: throw IOException("The site sent an empty file. Try again.")
+                // A login, consent or expired-link page must not be saved as a video or photo.
+                val ct = body.contentType()?.let { "${it.type}/${it.subtype}" }?.lowercase()
+                if (ct != null && (ct.startsWith("text/") || ct.contains("json") || ct.contains("xml"))) {
+                    throw IOException("The site sent a web page instead of the file. The link may have expired: fetch it again and retry.")
+                }
+                if (body.contentLength() == 0L) throw IOException("The site sent an empty file. Try again.")
                 val total = body.contentLength().takeIf { it > 0 }
                     ?: resp.header("Estimated-Content-Length")?.toLongOrNull() ?: -1L
                 update(task.id) { it.copy(total = total) }
@@ -134,7 +140,7 @@ class Downloader(
         } catch (e: Exception) {
             update(task.id) {
                 if (it.state == TaskState.CANCELLED) it
-                else it.copy(state = TaskState.FAILED, error = e.message ?: "Download failed", note = null)
+                else it.copy(state = TaskState.FAILED, error = describeError(e), note = null)
             }
         } finally {
             calls.remove(task.id)
@@ -162,6 +168,14 @@ class Downloader(
             }
         }
         return written
+    }
+
+    private fun httpMessage(code: Int) = when (code) {
+        401, 403 -> "HTTP $code: the site refused the download. The link may have expired: fetch it again and retry."
+        404, 410 -> "HTTP $code: the file is no longer there. It may have been deleted."
+        429 -> "HTTP 429: the site is limiting requests. Wait a few minutes and try again."
+        in 500..599 -> "HTTP $code: the site is having problems. Try again later."
+        else -> "HTTP $code: the download failed. Try again."
     }
 
     private fun pickMime(contentType: String?, item: MediaItem): String {

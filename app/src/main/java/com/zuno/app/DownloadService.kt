@@ -73,6 +73,14 @@ class DownloadService : Service() {
         stopSelf()
     }
 
+    /** Android 15 limits data-sync services to 6 hours a day; stopping on time avoids a crash. */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        container.downloader.cancelAll()
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        started = false
+        stopSelf()
+    }
+
     override fun onDestroy() {
         scope.cancel()
         super.onDestroy()
