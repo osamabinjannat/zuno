@@ -1,5 +1,6 @@
 package com.zuno.app.ui.screens
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.zuno.app.ui.components.Mascot
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -108,7 +109,8 @@ fun StatusScreen(vm: StatusViewModel) {
     val storageGate = rememberStorageGate()
     var viewing by remember { mutableStateOf<StatusItem?>(null) }
     var confirmDisconnect by remember { mutableStateOf<StatusApp?>(null) }
-    var pending by remember { mutableStateOf(StatusApp.WHATSAPP) }
+    // Survives rotation while Android's folder picker is open, so the folder goes to the right app.
+    var pending by rememberSaveable { mutableStateOf(StatusApp.WHATSAPP) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         uri?.let { vm.onFolderPicked(it, pending) }
     }
