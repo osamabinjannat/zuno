@@ -1,5 +1,8 @@
 package com.zuno.app.ui.screens
 
+import com.zuno.app.ui.components.Mascot
+import com.zuno.app.ui.components.Mood
+import com.zuno.app.ui.components.LocalNavInset
 import android.app.Application
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -119,6 +122,7 @@ fun LibraryScreen(vm: LibraryViewModel) {
             "Library",
             if (records.isEmpty()) "Your saved media" else "${records.size} saved · ${formatBytes(records.sumOf { it.size })}",
         ) {
+            Mascot(if (active.isNotEmpty()) Mood.WORKING else Mood.HAPPY, 48.dp)
             Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, "More", tint = Z.TextDim) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = Z.SurfaceHigh) {
@@ -144,13 +148,13 @@ fun LibraryScreen(vm: LibraryViewModel) {
         }
 
         if (records.isEmpty()) {
-            EmptyState(Icons.Rounded.PhotoLibrary, "Nothing saved yet", "Media you download and statuses you save will appear here.")
+            EmptyState(Icons.Rounded.PhotoLibrary, "Nothing saved yet", "Media you download and statuses you save will appear here.", mood = Mood.SLEEPY)
         } else {
             AnimatedContent(tab, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "lib") { t ->
                 if (t == 0) {
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(3),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp + LocalNavInset.current),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.fillMaxSize(),
@@ -174,7 +178,7 @@ fun LibraryScreen(vm: LibraryViewModel) {
                     }
                 } else {
                     LazyColumn(
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp + LocalNavInset.current),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {

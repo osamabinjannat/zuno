@@ -1,5 +1,37 @@
 package com.zuno.app.ui.screens
 
+import com.zuno.app.ui.components.SpeechBubble
+import com.zuno.app.data.TaskState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.layout.widthIn
+import kotlinx.coroutines.delay
+import com.zuno.app.ui.components.shortAgo
+import com.zuno.app.ui.components.Mascot
+import com.zuno.app.ui.components.Mood
+import com.zuno.app.ui.components.ZunoMark
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.draw.scale
+import androidx.compose.runtime.CompositionLocalProvider
+import com.zuno.app.ui.components.LocalNavInset
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.text.TextStyle
+import android.content.ClipboardManager
+import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalWindowInfo
+import com.zuno.app.data.DownloadRecord
+import com.zuno.app.ui.components.MediaViewer
+import com.zuno.app.ui.components.ViewerAction
+import com.zuno.app.ui.components.rememberShimmerBrush
+import com.zuno.app.ui.components.relativeTime
+import com.zuno.app.ui.components.shareMedia
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
@@ -99,13 +131,106 @@ import com.zuno.app.ui.components.toast
 import com.zuno.app.ui.theme.Z
 
 @Composable
-fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -> Unit) {
+fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -> Unit, onOpenLibrary: () -> Unit) {
     val s by vm.state.collectAsStateWithLifecycle()
     val tasks by vm.tasks.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val focus = LocalFocusManager.current
     val storageGate = rememberStorageGate()
+    val haptic = LocalHapticFeedback.current
+    val recent by vm.recent.collectAsStateWithLifecycle()
+    var viewing by remember { mutableStateOf<DownloadRecord?>(null) }
+
+    // Offer a supported link the user just copied, once per clipboard change. Reading only the
+    // clip's timestamp first means ZUNO doesn't touch the clipboard text unless it changed.
+    val windowInfo = LocalWindowInfo.current
+    var suggestion by remember { mutableStateOf<String?>(null) }
+    var lastSuggestion by remember { mutableStateOf("") }
+    var clipStamp by rememberSaveable { mutableLongStateOf(0L) }
+    LaunchedEffect(windowInfo.isWindowFocused) {
+        if (!windowInfo.isWindowFocused) return@LaunchedEffect
+        val cm = ctx.getSystemService(ClipboardManager::class.java) ?: return@LaunchedEffect
+        val desc = cm.primaryClipDescription ?: return@LaunchedEffect
+        if (desc.timestamp == clipStamp) return@LaunchedEffect
+        clipStamp = desc.timestamp
+        if (!desc.hasMimeType("text/*")) return@LaunchedEffect
+        val text = runCatching { cm.primaryClip?.getItemAt(0)?.coerceToText(ctx)?.toString() }.getOrNull() ?: return@LaunchedEffect
+        val url = Platform.extractUrl(text) ?: return@LaunchedEffect
+        val supported = Platform.detect(url) in setOf(Platform.INSTAGRAM, Platform.TIKTOK, Platform.X)
+        if (supported && url != Platform.extractUrl(vm.state.value.input)) suggestion = url
+    }
+    suggestion?.let { lastSuggestion = it }
+
+    // Zuno reacts to what's happening and talks in a speech bubble that fades after a few seconds.
+    var bubble by remember { mutableStateOf<String?>(null) }
+    var bubbleTick by remember { mutableIntStateOf(0) }
+    fun say(text: String) { bubble = text; bubbleTick++ }
+    LaunchedEffect(bubbleTick) { if (bubble != null) { delay(4200); bubble = null } }
+
+    val event = when {
+        s.loading -> "loading"
+        s.error != null -> "error"
+        s.info != null -> "found:${s.info?.items?.size}"
+        s.platform != Platform.UNKNOWN -> "platform:${s.platform}"
+        else -> "idle"
+    }
+    LaunchedEffect(event) {
+        when {
+            event == "loading" -> say("On it… fetching your media.")
+            event == "error" -> say("Oops, I couldn't get that one.")
+            event.startsWith("found") -> {
+                val n = s.info?.items?.size ?: 1
+                say(if (n > 1) "Found $n items! Pick the ones you want." else "Found it! Ready when you are.")
+            }
+            event.startsWith("platform") -> say(
+                if (s.platform == Platform.WHATSAPP) "WhatsApp statuses live in the Status tab."
+                else "Ooh, ${if (s.platform == Platform.INSTAGRAM) "an" else "a"} ${s.platform.label} link! Tap Fetch."
+            )
+        }
+    }
+
+    // Celebrate each finished download.
+    val doneCount = tasks.count { it.state == TaskState.DONE }
+    var prevDone by remember { mutableIntStateOf(doneCount) }
+    var celebrating by remember { mutableStateOf(false) }
+    LaunchedEffect(doneCount) {
+        if (doneCount > prevDone) {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            say("Saved to your gallery! ✨")
+            celebrating = true
+            prevDone = doneCount
+            delay(2600)
+            celebrating = false
+        } else prevDone = doneCount
+    }
+
+    val mood = when {
+        celebrating -> Mood.EXCITED
+        s.loading -> Mood.WORKING
+        s.error != null -> Mood.SAD
+        else -> Mood.HAPPY
+    }
+    var tip by rememberSaveable { mutableIntStateOf(0) }
+    var greeted by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!greeted) {
+            greeted = true
+            delay(600)
+            if (event == "idle") { say(if (vm.recent.value.isEmpty()) "Hi, I'm Zuno! Paste a link and I'll grab it." else "Welcome back! What are we saving today?"); tip = 1 }
+        }
+    }
+    val tips = remember {
+        listOf(
+            "Hi, I'm Zuno! Paste a link and I'll grab it.",
+            "Tip: share a post straight to ZUNO from Instagram, TikTok or X.",
+            "Tip: copy a link, come back, and I'll offer to fetch it.",
+            "Your saves live in the Library tab.",
+            "WhatsApp and Business statuses are in the Status tab.",
+            "Psst… tap me five times, fast.",
+            "Your media. Your way. ✨",
+        )
+    }
 
     // Keep the last value so exit animations still have content to draw.
     var lastInfo by remember { mutableStateOf<MediaInfo?>(null) }
@@ -115,12 +240,13 @@ fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 28.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 28.dp + LocalNavInset.current),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        item { Header() }
+        item { Header(mood, bubble, onMascotTap = { say(tips[tip % tips.size]); tip++ }) }
 
         item {
+          Column {
             InputCard(
                 state = s,
                 onInput = vm::onInput,
@@ -135,29 +261,40 @@ fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -
                 onClear = vm::clear,
                 onFetch = { focus.clearFocus(); vm.fetch() },
             )
-        }
-
-        item {
-            AnimatedVisibility(s.error != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-                ErrorBanner(lastError, s.errorNeedsSetup, onOpenSettings, showStatusLink = s.platform == Platform.WHATSAPP, onOpenStatus = onOpenStatus)
+            AnimatedVisibility(suggestion != null && s.input.isBlank(), enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+                Box(Modifier.padding(top = 16.dp)) { ClipSuggestion(
+                    url = lastSuggestion,
+                    onFetch = { suggestion?.let { vm.onInput(it); focus.clearFocus(); vm.fetch() }; suggestion = null },
+                    onDismiss = { suggestion = null },
+                ) }
             }
-        }
 
-        item {
+            AnimatedVisibility(s.loading && s.info == null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+                Box(Modifier.padding(top = 16.dp)) { SkeletonCard() }
+            }
+
+            AnimatedVisibility(s.error != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+                Box(Modifier.padding(top = 16.dp)) { ErrorBanner(lastError, s.errorNeedsSetup, onOpenSettings, showStatusLink = s.platform == Platform.WHATSAPP, onOpenStatus = onOpenStatus) }
+            }
+
             AnimatedVisibility(s.info != null, enter = fadeIn(tween(300)) + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                 lastInfo?.let { info ->
+                  Box(Modifier.padding(top = 16.dp)) {
                     ResultCard(
                         info = info, state = s,
                         onQuality = vm::setQuality, onToggle = vm::toggle, onPreview = vm::preview,
                         onDownload = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             storageGate {
                                 val n = vm.download()
                                 if (n > 0) ctx.toast(if (n == 1) "Downloading…" else "Downloading $n items…")
                             }
                         },
                     )
+                  }
                 }
             }
+          }
         }
 
         if (tasks.isNotEmpty()) {
@@ -175,28 +312,154 @@ fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -
             }
         }
 
-        if (s.info == null && tasks.isEmpty()) {
+        if (s.info == null && !s.loading && recent.isNotEmpty()) {
+            item { RecentStrip(recent, onOpen = { viewing = it }, onSeeAll = onOpenLibrary) }
+        }
+
+        if (s.info == null && tasks.isEmpty() && recent.isEmpty()) {
             item { HowItWorks() }
+        }
+    }
+
+    viewing?.let { r ->
+        MediaViewer(r.uri, r.isVideo, onDismiss = { viewing = null }) {
+            ViewerAction(Icons.Rounded.Share, "Share", onClick = { ctx.shareMedia(r.uri, r.mime) })
+            ViewerAction(Icons.Rounded.OpenInNew, "Open", onClick = { ctx.openMedia(r.uri, r.mime) })
         }
     }
 }
 
 @Composable
-private fun Header() {
+private fun ClipSuggestion(url: String, onFetch: () -> Unit, onDismiss: () -> Unit) {
+    val p = Platform.detect(url)
+    val tint = Color(p.color)
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = tint.copy(alpha = 0.08f),
+        border = BorderStroke(1.dp, tint.copy(alpha = 0.35f)),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.clickable(onClick = onFetch).padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            PlatformBadge(p, 34.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Copied ${p.label} link", style = MaterialTheme.typography.titleSmall, color = Z.Text)
+                Text(
+                    url.removePrefix("https://").removePrefix("http://").removePrefix("www."),
+                    style = MaterialTheme.typography.bodySmall, color = Z.TextDim, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            TextButton(onClick = onFetch) { Text("Fetch", color = Z.Pink) }
+            IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, "Dismiss", tint = Z.TextFaint, modifier = Modifier.size(18.dp)) }
+        }
+    }
+}
+
+@Composable
+private fun SkeletonCard() {
+    val brush = rememberShimmerBrush()
+    ZCard(padding = PaddingValues(0.dp)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 10f).background(brush), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                ZunoMark(64.dp)
+                Spacer(Modifier.height(10.dp))
+                Text("Zuno is fetching…", style = MaterialTheme.typography.labelLarge, color = Z.TextDim)
+            }
+        }
+        Column(Modifier.padding(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(30.dp).clip(CircleShape).background(brush))
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Box(Modifier.fillMaxWidth(0.8f).height(14.dp).clip(RoundedCornerShape(7.dp)).background(brush))
+                    Spacer(Modifier.height(8.dp))
+                    Box(Modifier.fillMaxWidth(0.45f).height(10.dp).clip(RoundedCornerShape(5.dp)).background(brush))
+                }
+            }
+            Spacer(Modifier.height(18.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                repeat(3) { Box(Modifier.size(width = 64.dp, height = 32.dp).clip(RoundedCornerShape(12.dp)).background(brush)) }
+            }
+            Spacer(Modifier.height(18.dp))
+            Box(Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(18.dp)).background(brush))
+        }
+    }
+}
+
+@Composable
+private fun RecentStrip(records: List<DownloadRecord>, onOpen: (DownloadRecord) -> Unit, onSeeAll: () -> Unit) {
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Recent saves", style = MaterialTheme.typography.titleMedium, color = Z.Text, modifier = Modifier.weight(1f))
+            TextButton(onClick = onSeeAll) { Text("See all", color = Z.Violet) }
+        }
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(records.take(12), key = { it.id }) { r ->
+                Box(
+                    Modifier.size(width = 104.dp, height = 140.dp).clip(RoundedCornerShape(18.dp))
+                        .background(Z.SurfaceHigh).clickable { onOpen(r) },
+                ) {
+                    AsyncImage(r.uri, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.7f))))
+                    if (r.isVideo) {
+                        Icon(
+                            Icons.Rounded.PlayArrow, "Video", tint = Color.White,
+                            modifier = Modifier.align(Alignment.Center).size(30.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.35f)),
+                        )
+                    }
+                    Box(Modifier.align(Alignment.TopStart).padding(6.dp)) { PlatformBadge(r.platform, 20.dp) }
+                    Text(
+                        shortAgo(r.createdAt), style = MaterialTheme.typography.labelMedium, color = Color.White, maxLines = 1,
+                        modifier = Modifier.align(Alignment.BottomStart).padding(8.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QualityChip(label: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label) },
+        enabled = enabled,
+        shape = RoundedCornerShape(12.dp),
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = Z.SurfaceHigh, labelColor = Z.TextDim,
+            selectedContainerColor = Z.Violet.copy(alpha = 0.22f), selectedLabelColor = Z.Text,
+        ),
+        border = FilterChipDefaults.filterChipBorder(
+            enabled = true, selected = selected,
+            borderColor = Z.Outline, selectedBorderColor = Z.Violet,
+        ),
+    )
+}
+
+@Composable
+private fun Header(mood: Mood, bubble: String?, onMascotTap: () -> Unit) {
     val pulse = rememberInfiniteTransition(label = "pulse")
     val glow by pulse.animateFloat(0.55f, 1f, infiniteRepeatable(tween(2200), RepeatMode.Reverse), label = "glow")
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
-        Box(
-            Modifier.size(46.dp).graphicsLayer { alpha = glow }.clip(RoundedCornerShape(14.dp)).background(Z.brandBrush),
-            contentAlignment = Alignment.Center,
-        ) { Text("Z", color = Color.White, fontWeight = FontWeight.Black, fontSize = 24.sp) }
-        Spacer(Modifier.width(14.dp))
-        Column {
-            Text(
-                "ZUNO",
-                style = MaterialTheme.typography.headlineMedium.copy(brush = Z.brandBrush, fontWeight = FontWeight.Black, letterSpacing = 3.sp),
-            )
-            Text("Your media. Your way.", style = MaterialTheme.typography.bodyMedium, color = Z.TextDim)
+    var lastBubble by remember { mutableStateOf("") }
+    bubble?.let { lastBubble = it }
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
+            ZunoMark(52.dp, Modifier.graphicsLayer { alpha = 0.85f + 0.15f * glow })
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "ZUNO",
+                    style = MaterialTheme.typography.headlineMedium.copy(brush = Z.brandBrush, fontWeight = FontWeight.Black, letterSpacing = 3.sp),
+                )
+                Text("Your media. Your way.", style = MaterialTheme.typography.bodyMedium, color = Z.TextDim, maxLines = 1)
+            }
+            Mascot(mood, 68.dp, onTap = onMascotTap)
+        }
+        AnimatedVisibility(bubble != null, enter = fadeIn() + expandVertically(expandFrom = Alignment.Top), exit = fadeOut() + shrinkVertically()) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopEnd) {
+                SpeechBubble(lastBubble, Modifier.widthIn(max = 300.dp), tailFromEnd = 34.dp)
+            }
         }
     }
 }
@@ -270,13 +533,20 @@ private fun PlatformStrip(detected: Platform) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         listOf(Platform.INSTAGRAM, Platform.TIKTOK, Platform.X, Platform.WHATSAPP).forEach { p ->
             val active = p == detected
-            val bg by animateColorAsState(if (active) Color(p.color).copy(alpha = 0.18f) else Z.SurfaceHigh, label = "bg")
-            val fg by animateColorAsState(if (active) Color(p.color) else Z.TextFaint, label = "fg")
-            Box(
-                Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(bg).padding(vertical = 8.dp),
-                contentAlignment = Alignment.Center,
+            val anyActive = detected != Platform.UNKNOWN
+            val bg by animateColorAsState(if (active) Color(p.color).copy(alpha = 0.14f) else Z.SurfaceHigh, label = "bg")
+            val fg by animateColorAsState(if (active) Z.Text else Z.TextDim, label = "fg")
+            val iconAlpha by animateFloatAsState(if (active || !anyActive) 1f else 0.35f, label = "alpha")
+            val scale by animateFloatAsState(if (active) 1.12f else 1f, label = "scale")
+            Column(
+                Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(bg)
+                    .border(1.dp, if (active) Color(p.color).copy(alpha = 0.5f) else Color.Transparent, RoundedCornerShape(14.dp))
+                    .padding(horizontal = 6.dp, vertical = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(p.label, color = fg, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                Box(Modifier.scale(scale).graphicsLayer { alpha = iconAlpha }) { PlatformBadge(p, 28.dp) }
+                Spacer(Modifier.height(6.dp))
+                FitText(p.label, color = fg, style = MaterialTheme.typography.labelMedium)
             }
         }
     }
@@ -291,8 +561,8 @@ private fun ErrorBanner(message: String, needsSetup: Boolean, onOpenSettings: ()
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(14.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
-                Icon(Icons.Rounded.ErrorOutline, null, tint = Z.Error, modifier = Modifier.size(20.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.ErrorOutline, null, tint = Z.Error, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(10.dp))
                 Text(message, color = Z.Text, style = MaterialTheme.typography.bodyMedium)
             }
@@ -369,32 +639,19 @@ private fun ResultCard(
             Spacer(Modifier.height(16.dp))
             Text("Quality", style = MaterialTheme.typography.labelLarge, color = Z.TextDim)
             Spacer(Modifier.height(8.dp))
-            if (info.supportsQuality) {
+            if (current.variants.isNotEmpty()) {
+                // The source listed its real sizes: offer exactly those.
+                val chosen = current.variantFor(state.quality)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    QUALITIES.forEach { (key, label) ->
-                        FilterChip(
-                            selected = state.quality == key,
-                            onClick = { onQuality(key) },
-                            label = { Text(label) },
-                            enabled = !state.loading,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = Z.SurfaceHigh, labelColor = Z.TextDim,
-                                selectedContainerColor = Z.Violet.copy(alpha = 0.22f), selectedLabelColor = Z.Text,
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true, selected = state.quality == key,
-                                borderColor = Z.Outline, selectedBorderColor = Z.Violet,
-                            ),
-                        )
+                    current.variants.forEach { v ->
+                        QualityChip(v.label, selected = v == chosen, enabled = true) { onQuality(v.height.toString()) }
                     }
                 }
-                current.variantFor(state.quality)?.let { v ->
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        "Saving ${v.label} · available: ${current.variants.joinToString(" · ") { it.label }}",
-                        style = MaterialTheme.typography.bodySmall, color = Z.TextDim,
-                    )
+            } else if (info.supportsQuality) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    QUALITIES.forEach { (key, label) ->
+                        QualityChip(label, selected = state.quality == key, enabled = !state.loading) { onQuality(key) }
+                    }
                 }
             } else {
                 Text("Original quality (best available)", style = MaterialTheme.typography.bodyMedium, color = Z.Text)
@@ -444,4 +701,14 @@ private fun HowItWorks() {
             style = MaterialTheme.typography.labelSmall, color = Z.TextFaint,
         )
     }
+}
+
+/** One line of text that shrinks its font until it fits the width (large system font sizes). */
+@Composable
+private fun FitText(text: String, color: Color, style: TextStyle) {
+    var size by remember(text, style) { mutableStateOf(style.fontSize) }
+    Text(
+        text, color = color, style = style.copy(fontSize = size), maxLines = 1, softWrap = false,
+        onTextLayout = { if (it.didOverflowWidth && size.value > 8f) size = size * 0.9f },
+    )
 }

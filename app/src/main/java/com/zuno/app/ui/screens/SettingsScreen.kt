@@ -1,5 +1,9 @@
 package com.zuno.app.ui.screens
 
+import com.zuno.app.ui.components.Mascot
+import com.zuno.app.ui.components.Mood
+import com.zuno.app.ui.components.ZunoMark
+import com.zuno.app.ui.components.LocalNavInset
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -74,7 +78,7 @@ fun SettingsScreen() {
     var testResult by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
     val dirty = url.trim() != settings.apiUrl || key.trim() != settings.apiKey
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalNavInset.current)) {
         ScreenTitle("Settings", "No account needed. Everything stays on this device.")
 
         Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -170,8 +174,15 @@ fun SettingsScreen() {
 
             ZCard {
                 SectionHead(Icons.Rounded.Info, "About")
-                Text("ZUNO ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium, color = Z.Text)
-                Text("Your media. Your way.", style = MaterialTheme.typography.bodyMedium.copy(brush = Z.brandBrush))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    ZunoMark(56.dp)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("ZUNO ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium, color = Z.Text)
+                        Text("Your media. Your way.", style = MaterialTheme.typography.bodyMedium.copy(brush = Z.brandBrush))
+                    }
+                    Mascot(Mood.HAPPY, 56.dp)
+                }
                 Spacer(Modifier.height(8.dp))
                 Text(
                     "Download only content you own or have the right to save, and respect each platform's terms and creators' rights. ZUNO doesn't get around private accounts, logins or DRM.",

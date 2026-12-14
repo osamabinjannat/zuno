@@ -11,9 +11,11 @@ ZUNO is a lightweight native Android app (Kotlin and Jetpack Compose) for saving
   - Videos → `Movies/ZUNO`
   - Photos → `Pictures/ZUNO`
   - Audio → `Music/ZUNO`
-- **WhatsApp Status saver.** You grant read-only access to the `.Statuses` folder once, then save photo and video statuses you've already viewed. WhatsApp Business is supported too.
+- **WhatsApp Status saver.** You grant read-only access to the `.Statuses` folder once, then save photo and video statuses you've already viewed. WhatsApp and WhatsApp Business each have their own section and are connected separately.
 - **Library** with a gallery grid and a history list. From there you can view, share, open with another app, copy the source link, or delete.
 - Dark theme, smooth animations, about 1.5 MB release APK, Android 8.0+ (API 26).
+
+- **Zuno, the mascot.** An animated character that reacts to what the app is doing (fetching, errors, finished downloads) and hops when tapped.
 
 ## How links are resolved
 1. **Direct media URLs** (`.mp4`, `.jpg`, …) download straight away.
@@ -27,6 +29,9 @@ ZUNO is a lightweight native Android app (Kotlin and Jetpack Compose) for saving
 The built-in readers rely on each site's current page format and may break when it changes. They also go against the platforms' terms of use.
 
 ZUNO doesn't get around private accounts, logins or DRM. Only download content you own or have the right to save.
+
+## Credits
+Platform icons for Instagram, TikTok, X and WhatsApp come from [Simple Icons](https://simpleicons.org) (CC0). They are used only to show which platform a link belongs to; the trademarks belong to their owners. The WhatsApp Business mark is drawn from the WhatsApp outline.
 
 ## Build
 Requirements: JDK 17 and the Android SDK (platform 35, build-tools 35).
