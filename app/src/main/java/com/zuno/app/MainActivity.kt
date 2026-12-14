@@ -40,6 +40,9 @@ class MainActivity : ComponentActivity() {
     private fun handleIntent(intent: Intent?) {
         if (intent?.action != Intent.ACTION_SEND) return
         val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString() ?: return
-        Platform.extractUrl(text)?.let { sharedLink.value = it }
+        // Several links (a shared list) are kept together for the Queue button.
+        val links = Platform.extractUrls(text)
+        if (links.size > 1) sharedLink.value = links.joinToString("\n")
+        else Platform.extractUrl(text)?.let { sharedLink.value = it }
     }
 }

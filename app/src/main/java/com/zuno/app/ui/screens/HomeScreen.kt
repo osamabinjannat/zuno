@@ -1,5 +1,7 @@
 package com.zuno.app.ui.screens
 
+import com.zuno.app.data.BatchItem
+import com.zuno.app.data.BatchStatus
 import com.zuno.app.container
 import com.zuno.app.ui.components.rememberNotificationAsk
 import androidx.compose.material.icons.rounded.MusicNote
@@ -563,15 +565,15 @@ private fun InputCard(state: HomeState, onInput: (String) -> Unit, onPaste: () -
         Spacer(Modifier.height(16.dp))
         GradientButton(
             text = when {
-                state.batchRunning -> "Queuing…"
+                state.batchRunning && state.links.size > 1 -> "Queuing…"
                 state.links.size > 1 -> "Queue ${state.links.size} links"
                 state.loading -> "Fetching…"
                 else -> "Fetch media"
             },
             onClick = onFetch,
             icon = if (state.links.size > 1) Icons.Rounded.Queue else Icons.Rounded.Bolt,
-            enabled = state.input.isNotBlank() && !state.batchRunning,
-            loading = state.loading || state.batchRunning,
+            enabled = state.input.isNotBlank() && !(state.batchRunning && state.links.size > 1),
+            loading = state.loading || (state.batchRunning && state.links.size > 1),
         )
     }
 }
@@ -752,16 +754,20 @@ private fun ResultCard(
 
             Spacer(Modifier.height(18.dp))
             val n = state.selected.size
+            // In audio mode only videos are saved (as sound); selected photos are left out.
+            val videos = state.selected.count { info.items.getOrNull(it)?.type == MediaType.VIDEO }
             GradientButton(
                 text = when {
                     n == 0 -> "Select at least one item"
-                    info.items.size > 1 -> "Download $n of ${info.items.size}" + if (audio) " (audio)" else ""
+                    audio && videos == 0 -> "Select a video to save its audio"
+                    audio && info.items.size > 1 -> if (videos == 1) "Download audio from 1 video" else "Download audio from $videos videos"
+                    info.items.size > 1 -> "Download $n of ${info.items.size}"
                     audio -> "Download audio"
                     else -> "Download"
                 },
                 onClick = onDownload,
                 icon = if (audio) Icons.Rounded.MusicNote else Icons.Rounded.Download,
-                enabled = n > 0 && !state.loading,
+                enabled = n > 0 && !state.loading && (!audio || videos > 0),
             )
         }
     }

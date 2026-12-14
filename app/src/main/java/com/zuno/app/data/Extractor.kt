@@ -121,7 +121,8 @@ class Extractor(
                 "ZUNO can't save from Snapchat. Snapchat only opens its pages in a full web browser.",
             )
             cfg.apiUrl.isBlank() -> throw ExtractException(
-                "No public media found at this link. It may be private, or ${platform.label} isn't supported yet.",
+                if (platform == Platform.DIRECT || platform == Platform.UNKNOWN) "No media found at this link. The file may have been moved or deleted, or the page has nothing ZUNO can save."
+                else "No public media found at this link. It may be private, or ${platform.label} isn't supported yet.",
             )
             else -> throw ExtractException("No downloadable media found at this link.")
         }
