@@ -112,20 +112,16 @@ class Extractor(
             nativeError != null -> throw nativeError
             apiError != null -> throw ExtractException(apiError)
             cfg.apiUrl.isBlank() && platform == Platform.YOUTUBE -> throw ExtractException(
-                "ZUNO can't download YouTube videos by itself. Add a media server in Settings to save them.",
-                needsSetup = true,
+                "ZUNO can't save YouTube videos. YouTube protects its videos from download apps.",
             )
             cfg.apiUrl.isBlank() && platform == Platform.REDDIT -> throw ExtractException(
-                "Reddit blocks apps from reading posts directly. Add a media server in Settings to save from Reddit.",
-                needsSetup = true,
+                "ZUNO can't save from Reddit. Reddit blocks apps from reading its posts.",
             )
             cfg.apiUrl.isBlank() && platform == Platform.SNAPCHAT -> throw ExtractException(
-                "Snapchat only opens its pages in a full web browser, so ZUNO can't read them directly. Add a media server in Settings to save public Spotlight and Story snaps.",
-                needsSetup = true,
+                "ZUNO can't save from Snapchat. Snapchat only opens its pages in a full web browser.",
             )
             cfg.apiUrl.isBlank() -> throw ExtractException(
-                "No public media found at this link. Connect a media server in Settings to download from ${platform.label}.",
-                needsSetup = true,
+                "No public media found at this link. It may be private, or ${platform.label} isn't supported yet.",
             )
             else -> throw ExtractException("No downloadable media found at this link.")
         }

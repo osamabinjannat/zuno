@@ -252,9 +252,9 @@ def home():
     b.append(badge("instagram", 62, y + 73, 28))
     b.append(text(86, y + 78, "instagram.com/reel/C9xYp2Lr…", 14, TEXT))
     b.append(f'<path d="M{W-64},{y+67} l12,12 M{W-52},{y+67} l-12,12" stroke="{DIM}" stroke-width="2" stroke-linecap="round"/>')
-    plats = ["instagram", "tiktok", "x", "facebook", "youtube", "pinterest", "bluesky", "reddit", "snapchat", "whatsapp"]
+    plats = ["instagram", "tiktok", "x", "facebook", "pinterest", "bluesky", "whatsapp"]
     for i, p in enumerate(plats):
-        cx = 38 + i * ((W - 76) / 10) + (W - 76) / 20
+        cx = 38 + i * ((W - 76) / 7) + (W - 76) / 14
         active = p == "instagram"
         b.append(f'<rect x="{cx-15}" y="{y+108}" width="30" height="30" rx="10" fill="{"#E1306C24" if active else HIGH}" stroke="{"#E1306C80" if active else "none"}"/>')
         b.append(f'<g opacity="{1 if active else 0.45}">' + badge(p, cx, y + 123, 20) + '</g>')
@@ -347,16 +347,15 @@ def settings():
     b = [text(24, 96, "Settings", 30, TEXT, 700), text(24, 120, "No account needed. Everything stays on this device.", 13, DIM)]
     y = 140
     b.append(card(20, y, W - 40, 150))
-    b.append(text(38, y + 30, "Media server (optional)", 15, TEXT, 600))
-    b.append(text(38, y + 52, "A fallback for when a platform blocks direct requests.", 12, DIM))
-    b.append(f'<rect x="38" y="{y+66}" width="{W-76}" height="38" rx="13" fill="{HIGH}" stroke="{OUTLINE}"/>')
-    b.append(text(52, y + 90, "https://your-server.example", 13, FAINT))
-    b.append(f'<rect x="38" y="{y+112}" width="{W-76}" height="26" rx="10" fill="none"/>')
-    b.append(text(38, y + 130, "Leave empty to use ZUNO's built-in readers.", 12, DIM))
+    b.append(text(38, y + 30, "Storage", 15, TEXT, 600))
+    b.append(text(38, y + 58, "Videos → Movies/ZUNO", 13, TEXT))
+    b.append(text(38, y + 80, "Photos → Pictures/ZUNO", 13, TEXT))
+    b.append(text(38, y + 102, "Audio → Music/ZUNO", 13, TEXT))
+    b.append(text(38, y + 130, "Files stay in your gallery if you uninstall ZUNO.", 12, DIM))
     y = 304
     b.append(card(20, y, W - 40, 150))
     b.append(text(38, y + 30, "Updates", 15, TEXT, 600))
-    b.append(text(38, y + 54, "You're on ZUNO 1.3.0. You have the latest version.", 12, DIM))
+    b.append(text(38, y + 54, "You're on ZUNO 1.3.2. You have the latest version.", 12, DIM))
     b.append(f'<rect x="38" y="{y+66}" width="{W-76}" height="36" rx="13" fill="none" stroke="{OUTLINE}"/>')
     b.append(text(W / 2, y + 89, "Check for updates", 14, TEXT, 500, "middle"))
     b.append(text(38, y + 128, "Check automatically", 14, TEXT, 500))
@@ -373,7 +372,7 @@ def settings():
     b.append(card(20, y, W - 40, 130))
     b.append(text(38, y + 30, "About", 15, TEXT, 600))
     b.append(mark(38, y + 46, 54))
-    b.append(text(104, y + 70, "ZUNO 1.3.0", 15, TEXT, 600))
+    b.append(text(104, y + 70, "ZUNO 1.3.2", 15, TEXT, 600))
     b.append(text(104, y + 90, "Your media. Your way.", 13, "url(#brandH)", 500))
     b.append(mascot(W - 100, y + 42, 60))
     b.append(nav("settings"))
@@ -398,7 +397,7 @@ def brand():
             text(330, 205, "ZUNO", 110, "url(#brandH)", 900, extra='letter-spacing="10"'),
             text(336, 262, "Your media. Your way.", 34, DIM),
             mascot(1010, 90, 200, "excited")]
-    for i, p in enumerate(["instagram", "tiktok", "x", "facebook", "youtube", "pinterest", "bluesky", "reddit", "snapchat", "whatsapp"]):
+    for i, p in enumerate(["instagram", "tiktok", "x", "facebook", "pinterest", "bluesky", "whatsapp"]):
         body.append(badge(p, 356 + i * 52, 320, 38))
     (OUT / "banner.svg").write_text(
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {bw} {bh}" width="{bw}" height="{bh}">{defs()}{"".join(body)}</svg>',

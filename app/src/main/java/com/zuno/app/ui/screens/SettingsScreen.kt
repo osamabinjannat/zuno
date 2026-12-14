@@ -1,5 +1,15 @@
 package com.zuno.app.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.zuno.app.data.describeError
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -80,84 +90,13 @@ fun SettingsScreen() {
     var key by rememberSaveable { mutableStateOf(settings.apiKey) }
     var testing by remember { mutableStateOf(false) }
     var testResult by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
+    var advanced by rememberSaveable { mutableStateOf(false) }
     val dirty = url.trim() != settings.apiUrl || key.trim() != settings.apiKey
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalNavInset.current)) {
         ScreenTitle("Settings", "No account needed. Everything stays on this device.")
 
         Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            ZCard {
-                SectionHead(Icons.Rounded.Dns, "Media server")
-                Text(
-                    "Optional. Instagram, TikTok, X, Facebook, Pinterest and Bluesky work without it. A media server (a cobalt-compatible API you host yourself or are authorised to use) adds YouTube, Reddit, Snapchat and many more sites, and is a fallback when a platform blocks direct requests.",
-                    style = MaterialTheme.typography.bodySmall, color = Z.TextDim,
-                )
-                Spacer(Modifier.height(14.dp))
-                OutlinedTextField(
-                    value = url, onValueChange = { url = it; testResult = null },
-                    label = { Text("Server URL") }, placeholder = { Text("https://cobalt.example.com") },
-                    singleLine = true, modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                    shape = RoundedCornerShape(14.dp), colors = fieldColors(),
-                )
-                Spacer(Modifier.height(10.dp))
-                OutlinedTextField(
-                    value = key, onValueChange = { key = it; testResult = null },
-                    label = { Text("API key (optional)") },
-                    singleLine = true, modifier = Modifier.fillMaxWidth(),
-                    visualTransformation = PasswordVisualTransformation(),
-                    shape = RoundedCornerShape(14.dp), colors = fieldColors(),
-                )
-                testResult?.let { (ok, msg) ->
-                    Spacer(Modifier.height(10.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            if (ok) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline, null,
-                            tint = if (ok) Z.Mint else Z.Error, modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(msg, style = MaterialTheme.typography.bodySmall, color = if (ok) Z.Mint else Z.Error)
-                    }
-                }
-                Spacer(Modifier.height(14.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(
-                        onClick = {
-                            testing = true
-                            scope.launch {
-                                testResult = testServer(c, url.trim())
-                                testing = false
-                            }
-                        },
-                        enabled = url.isNotBlank() && !testing,
-                        modifier = Modifier.weight(1f).height(56.dp), shape = RoundedCornerShape(18.dp),
-                    ) {
-                        if (testing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Z.Violet)
-                        else Text("Test", color = Z.Text)
-                    }
-                    GradientButton(
-                        "Save",
-                        onClick = {
-                            focus.clearFocus()
-                            // Accept "cobalt.example.com" by adding https://, and refuse addresses that can't work.
-                            val raw = url.trim()
-                            val fixed = if (raw.isEmpty() || raw.contains("://")) raw else "https://$raw"
-                            if (fixed.isNotEmpty() && fixed.toHttpUrlOrNull() == null) {
-                                ctx.toast("That server address isn't valid")
-                            } else if (key.trim().any { it.code !in 0x20..0x7E }) {
-                                ctx.toast("The API key has characters that can't be sent")
-                            } else {
-                                url = fixed
-                                c.settings.update { it.copy(apiUrl = fixed, apiKey = key.trim()) }
-                                ctx.toast("Saved")
-                            }
-                        },
-                        enabled = dirty,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-
             ZCard {
                 SectionHead(Icons.Rounded.SystemUpdate, "Updates")
                 UpdatesCardContent()
@@ -207,6 +146,99 @@ fun SettingsScreen() {
                     "Download only content you own or have the right to save, and respect each platform's terms and creators' rights. ZUNO doesn't get around private accounts, logins or DRM.",
                     style = MaterialTheme.typography.bodySmall, color = Z.TextDim,
                 )
+            }
+            ZCard {
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { advanced = !advanced },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Rounded.Dns, null, tint = Z.Violet, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Advanced", style = MaterialTheme.typography.titleMedium, color = Z.Text)
+                        Text(
+                            if (settings.apiUrl.isNotBlank()) "Media server connected" else "Media server",
+                            style = MaterialTheme.typography.bodySmall, color = Z.TextDim,
+                        )
+                    }
+                    val turn by animateFloatAsState(if (advanced) 180f else 0f, label = "turn")
+                    Icon(Icons.Rounded.ExpandMore, if (advanced) "Hide" else "Show", tint = Z.TextDim, modifier = Modifier.rotate(turn))
+                }
+                AnimatedVisibility(advanced, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+                  Column {
+                    Spacer(Modifier.height(16.dp))
+                    Text("Media server", style = MaterialTheme.typography.titleSmall, color = Z.Text)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Most people don't need this. If you run your own cobalt media server, or are allowed to use one, add it here. It adds YouTube, Reddit and Snapchat, and is a fallback when a site blocks ZUNO.",
+                        style = MaterialTheme.typography.bodySmall, color = Z.TextDim,
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    OutlinedTextField(
+                        value = url, onValueChange = { url = it; testResult = null },
+                        label = { Text("Server URL") }, placeholder = { Text("https://cobalt.example.com") },
+                        singleLine = true, modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                        shape = RoundedCornerShape(14.dp), colors = fieldColors(),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = key, onValueChange = { key = it; testResult = null },
+                        label = { Text("API key (optional)") },
+                        singleLine = true, modifier = Modifier.fillMaxWidth(),
+                        visualTransformation = PasswordVisualTransformation(),
+                        shape = RoundedCornerShape(14.dp), colors = fieldColors(),
+                    )
+                    testResult?.let { (ok, msg) ->
+                        Spacer(Modifier.height(10.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                if (ok) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline, null,
+                                tint = if (ok) Z.Mint else Z.Error, modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(msg, style = MaterialTheme.typography.bodySmall, color = if (ok) Z.Mint else Z.Error)
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                testing = true
+                                scope.launch {
+                                    testResult = testServer(c, url.trim())
+                                    testing = false
+                                }
+                            },
+                            enabled = url.isNotBlank() && !testing,
+                            modifier = Modifier.weight(1f).height(56.dp), shape = RoundedCornerShape(18.dp),
+                        ) {
+                            if (testing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Z.Violet)
+                            else Text("Test", color = Z.Text)
+                        }
+                        GradientButton(
+                            "Save",
+                            onClick = {
+                                focus.clearFocus()
+                                // Accept "cobalt.example.com" by adding https://, and refuse addresses that can't work.
+                                val raw = url.trim()
+                                val fixed = if (raw.isEmpty() || raw.contains("://")) raw else "https://$raw"
+                                if (fixed.isNotEmpty() && fixed.toHttpUrlOrNull() == null) {
+                                    ctx.toast("That server address isn't valid")
+                                } else if (key.trim().any { it.code !in 0x20..0x7E }) {
+                                    ctx.toast("The API key has characters that can't be sent")
+                                } else {
+                                    url = fixed
+                                    c.settings.update { it.copy(apiUrl = fixed, apiKey = key.trim()) }
+                                    ctx.toast("Saved")
+                                }
+                            },
+                            enabled = dirty,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                  }
+                }
             }
             Spacer(Modifier.height(16.dp))
         }

@@ -41,7 +41,7 @@ class InstagramExtractor(
 
         throw ExtractException(
             "Instagram didn't share this post with ZUNO. It may be private, age-restricted or deleted, or Instagram is " +
-                "limiting requests from your connection. Try again in a few minutes, or add a media server in Settings."
+                "limiting requests from your connection. Try again in a few minutes."
         )
     }
 
