@@ -6,7 +6,7 @@
   <a href="#build">Build it yourself</a>
 </p>
 
-ZUNO is a small, fast Android app for saving videos, photos and audio from **Instagram, TikTok, X, Facebook, Pinterest, Bluesky and WhatsApp Status**, plus YouTube, Reddit, Snapchat and more with an optional media server. You paste a link or share it to ZUNO, and the file lands in your gallery. It needs no account and has no ads or tracking.
+ZUNO is a small, fast Android app for saving videos, photos and audio from **Instagram, TikTok, X, Facebook, Pinterest, Bluesky and WhatsApp Status**. You paste a link or share it to ZUNO, and the file lands in your gallery. It needs no account and has no ads or tracking.
 
 <p align="center">
   <img src="docs/assets/mockup-home.svg" width="23%" alt="Home screen">
@@ -42,7 +42,7 @@ Files are saved to `Movies/ZUNO`, `Pictures/ZUNO` and `Music/ZUNO`. The app is a
    - **Facebook:** public videos and reels in HD or SD, from the video files Facebook's own page lists for its player. `fb.watch` and share links work. Videos that need a login can't be saved.
    - **Pinterest:** the full-size image, or the MP4 for video pins, from the schema.org data on the public pin page. `pin.it` short links work.
    - **Bluesky:** full-size photos and the original uploaded video, through Bluesky's open AT Protocol APIs.
-3. **Media server** (optional, in Settings): a [cobalt](https://github.com/imputnet/cobalt)-compatible API you host yourself or are allowed to use. It adds **YouTube**, **Reddit**, **Snapchat** and the other sites cobalt supports, and is a fallback when a platform blocks direct requests.
+3. **Media server** (advanced, hidden under Settings › Advanced; most people never need it): a [cobalt](https://github.com/imputnet/cobalt)-compatible API you host yourself or are allowed to use. It adds **YouTube**, **Reddit**, **Snapchat** and the other sites cobalt supports, and is a fallback when a platform blocks direct requests.
    - ZUNO doesn't download YouTube by itself, since that means defeating YouTube's protection of its video streams. Reddit blocks apps from reading posts directly, and Snapchat only serves its pages to full web browsers.
 4. **Public page data:** if a page exposes `og:video` or `og:image`, ZUNO can save that.
 

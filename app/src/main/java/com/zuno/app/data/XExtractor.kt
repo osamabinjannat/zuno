@@ -40,7 +40,7 @@ class XExtractor(private val http: OkHttpClient) {
             try {
                 JSONObject(body)
             } catch (e: JSONException) {
-                throw ExtractException("X sent an unexpected response. Update ZUNO or use a media server.")
+                throw ExtractException("X sent an unexpected response. Check for a ZUNO update in Settings.")
             }
         }
         if (json.optString("__typename") == "TweetTombstone") {

@@ -187,6 +187,9 @@
   .reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s, transform .6s; }
   .reveal.in { opacity: 1; transform: none; }
 
+  .note { margin-top: 18px; padding: 16px 20px; border-radius: 16px; background: var(--surface); border: 1px dashed var(--outline); color: var(--dim); font-size: 14px; }
+  .note b { color: var(--text, #F4F4F8); }
+  .note a { color: inherit; text-decoration: underline; }
   @media (max-width: 980px) {
     .hero .wrap { grid-template-columns: 1fr; text-align: center; }
     .lead { margin: 0 auto; }
@@ -273,7 +276,7 @@
 
 <main class="wrap">
   <div class="stats reveal">
-    <div class="stat"><b class="grad">10</b><span>platforms in one app</span></div>
+    <div class="stat"><b class="grad">7</b><span>platforms, no setup</span></div>
     <div class="stat"><b class="grad">~2 MB</b><span>smaller than a single photo</span></div>
     <div class="stat"><b class="grad">0</b><span>ads, trackers or sign-ups</span></div>
     <div class="stat"><b class="grad">1 tap</b><span>from link to gallery</span></div>
@@ -316,22 +319,20 @@
   <section id="platforms">
     <p class="kicker">Platforms</p>
     <h2>Where ZUNO works</h2>
-    <p class="sub">Most platforms work right away. A few need an optional media server: a free, cobalt-compatible server you run yourself or are allowed to use.</p>
+    <p class="sub">Everything below works right away, with no account and no setup.</p>
     <table class="reveal">
       <thead><tr><th>Platform</th><th>Works</th><th>What you can save</th></tr></thead>
       <tbody>
-        <tr><td class="p"><img src="assets/icons/instagram.svg" alt="">Instagram</td><td class="yes">Built in</td><td>Public posts, reels, carousels <small>(some reels need a server)</small></td></tr>
+        <tr><td class="p"><img src="assets/icons/instagram.svg" alt="">Instagram</td><td class="yes">Built in</td><td>Public posts, reels, carousels</td></tr>
         <tr><td class="p"><img src="assets/icons/tiktok.svg" alt="">TikTok</td><td class="yes">Built in</td><td>Public videos and photo slideshows</td></tr>
         <tr><td class="p"><img src="assets/icons/x.svg" alt="">X (Twitter)</td><td class="yes">Built in</td><td>Photos, videos and GIFs, every quality</td></tr>
         <tr><td class="p"><img src="assets/icons/facebook.svg" alt="">Facebook</td><td class="yes">Built in</td><td>Public videos and reels in HD or SD</td></tr>
         <tr><td class="p"><img src="assets/icons/pinterest.svg" alt="">Pinterest</td><td class="yes">Built in</td><td>Full-size images and video pins</td></tr>
         <tr><td class="p"><img src="assets/icons/bluesky.svg" alt="">Bluesky</td><td class="yes">Built in</td><td>Full-size photos and original videos</td></tr>
         <tr><td class="p"><img src="assets/icons/whatsapp.svg" alt="">WhatsApp</td><td class="yes">Built in</td><td>Statuses you've viewed, including Business</td></tr>
-        <tr><td class="p"><img src="assets/icons/youtube.svg" alt="">YouTube</td><td class="srv">With a server</td><td>Videos and Shorts</td></tr>
-        <tr><td class="p"><img src="assets/icons/reddit.svg" alt="">Reddit</td><td class="srv">With a server</td><td>Videos, images and GIFs</td></tr>
-        <tr><td class="p"><img src="assets/icons/snapchat.svg" alt="">Snapchat</td><td class="srv">With a server</td><td>Public Spotlight and Stories</td></tr>
       </tbody>
     </table>
+    <p class="note reveal"><b>Advanced:</b> if you run your own <a href="https://github.com/imputnet/cobalt">cobalt</a> media server, you can add it under Settings &rsaquo; Advanced. It adds YouTube, Reddit and Snapchat. Most people don't need it.</p>
   </section>
 
   <section id="screens">
@@ -342,7 +343,7 @@
       <figure><img src="assets/mockup-home.svg" alt="Home screen" loading="lazy"><figcaption>Home: paste, preview, save</figcaption></figure>
       <figure><img src="assets/mockup-status.svg" alt="Status screen" loading="lazy"><figcaption>Status: WhatsApp and Business</figcaption></figure>
       <figure><img src="assets/mockup-library.svg" alt="Library screen" loading="lazy"><figcaption>Library: everything you've saved</figcaption></figure>
-      <figure><img src="assets/mockup-settings.svg" alt="Settings screen" loading="lazy"><figcaption>Settings: server and updates</figcaption></figure>
+      <figure><img src="assets/mockup-settings.svg" alt="Settings screen" loading="lazy"><figcaption>Settings: updates and quality</figcaption></figure>
     </div>
   </section>
 
@@ -376,9 +377,9 @@
     <details><summary>Why isn't ZUNO on Google Play?</summary><p>Google Play generally doesn't accept apps that save media from other platforms. You get ZUNO from GitHub instead, and the app tells you when an update is out.</p></details>
     <details><summary>Do I need an account?</summary><p>No. ZUNO never asks you to sign up or to log in to any platform.</p></details>
     <details><summary>Why can't I save a private post?</summary><p>Private posts are only shared with the owner's followers, and ZUNO doesn't log in to any platform, so it only saves public posts. Stories and highlights need a login too, so they can't be saved either.</p></details>
-    <details><summary>Can ZUNO download from YouTube?</summary><p>Only through a media server you add in Settings. ZUNO won't break YouTube's protection of its videos by itself, but a cobalt-compatible server you run or may use handles YouTube, Reddit, Snapchat and many more sites.</p></details>
+    <details><summary>Can ZUNO download from YouTube?</summary><p>Not by itself. YouTube protects its videos from download apps, and ZUNO doesn't break that protection. People who run their own cobalt media server can add it under Settings &rsaquo; Advanced, which adds YouTube, Reddit and Snapchat.</p></details>
     <details><summary>Where do my files go?</summary><p>Videos go to Movies/ZUNO, photos to Pictures/ZUNO and audio to Music/ZUNO. They show up in your gallery and music apps.</p></details>
-    <details><summary>Does ZUNO collect my data?</summary><p>No. There are no ads, analytics or servers of ours. ZUNO only contacts the platform a link belongs to, your media server if you set one, and GitHub to check for updates.</p></details>
+    <details><summary>Does ZUNO collect my data?</summary><p>No. There are no ads, analytics or servers of ours. ZUNO only contacts the platform a link belongs to, a media server only if you add one yourself, and GitHub to check for updates.</p></details>
   </section>
 </main>
 
@@ -399,10 +400,12 @@
   // Platform strip (doubled so the scroll loops seamlessly) and the mini icon row.
   const platforms = [
     ["instagram", "Instagram"], ["tiktok", "TikTok"], ["x", "X"], ["facebook", "Facebook"], ["pinterest", "Pinterest"],
-    ["bluesky", "Bluesky"], ["whatsapp", "WhatsApp Status"], ["youtube", "YouTube", 1], ["reddit", "Reddit", 1], ["snapchat", "Snapchat", 1],
+    ["bluesky", "Bluesky"], ["whatsapp", "WhatsApp Status"],
   ];
   const item = ([k, n, s]) => `<span><img src="assets/icons/${k}.svg" alt="">${n}${s ? "<em>with server</em>" : ""}</span>`;
-  document.getElementById("track").innerHTML = platforms.map(item).join("") + platforms.map(item).join("");
+  // Two copies per half so the strip stays full on wide screens.
+  const half = platforms.concat(platforms).map(item).join("");
+  document.getElementById("track").innerHTML = half + half;
   document.getElementById("miniIcons").innerHTML = platforms.map(([k, n]) => `<img src="assets/icons/${k}.svg" alt="${n}" title="${n}">`).join("");
 
   // Latest release: version in the pill, and the buttons download the APK directly.

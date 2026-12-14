@@ -36,15 +36,14 @@ class TikTokExtractor(private val http: OkHttpClient, private val cookies: Memor
 
         if ("_wafchallengeid" in html || "Please wait..." in html && html.length < 5_000) {
             throw ExtractException(
-                "TikTok is showing a browser check to this connection, which ZUNO can't complete. Try again later, or add a media server in Settings for TikTok.",
-                needsSetup = true,
+                "TikTok is showing a browser check to this connection, which ZUNO can't complete. Try again later or on a different connection, such as mobile data instead of Wi-Fi.",
             )
         }
         val raw = dataRe.find(html)?.groupValues?.get(1)
             ?: throw ExtractException("TikTok didn't return the post data. It may be limiting requests, so try again shortly.")
         val scope = runCatching {
             JSONObject(raw).getJSONObject("__DEFAULT_SCOPE__").getJSONObject("webapp.video-detail")
-        }.getOrNull() ?: throw ExtractException("TikTok changed its page format. Update ZUNO or use a media server.")
+        }.getOrNull() ?: throw ExtractException("TikTok changed its page format. Check for a ZUNO update in Settings.")
 
         val detail = scope.optJSONObject("itemInfo")?.optJSONObject("itemStruct")
             ?: throw when (scope.optInt("statusCode")) {

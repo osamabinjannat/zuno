@@ -578,9 +578,14 @@ private fun InputCard(state: HomeState, onInput: (String) -> Unit, onPaste: () -
 
 @Composable
 private fun PlatformStrip(detected: Platform) {
+    // YouTube, Reddit and Snapchat only work with a media server (Settings > Advanced), so they're
+    // shown only once one is set up.
+    val hasServer by LocalContext.current.container.settings.state.collectAsStateWithLifecycle()
+    val strip = if (hasServer.apiUrl.isNotBlank()) STRIP_ALL else STRIP
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    STRIP.chunked(5).forEach { row ->
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+    val oneRow = strip.size <= 8
+    strip.chunked(if (oneRow) strip.size else 5).forEach { row ->
+    Row(horizontalArrangement = Arrangement.spacedBy(if (oneRow) 6.dp else 8.dp), modifier = Modifier.fillMaxWidth()) {
         row.forEach { p ->
             val active = p == detected
             val anyActive = detected != Platform.UNKNOWN
@@ -590,16 +595,16 @@ private fun PlatformStrip(detected: Platform) {
             Column(
                 Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(bg)
                     .border(1.dp, if (active) Color(p.color).copy(alpha = 0.5f) else Color.Transparent, RoundedCornerShape(14.dp))
-                    .padding(vertical = 12.dp),
+                    .padding(vertical = if (oneRow) 10.dp else 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(Modifier.scale(scale).graphicsLayer { alpha = iconAlpha }) { PlatformBadge(p, 30.dp) }
+                Box(Modifier.scale(scale).graphicsLayer { alpha = iconAlpha }) { PlatformBadge(p, if (oneRow) 26.dp else 30.dp) }
             }
         }
     }
     }
     // One line naming the detected platform keeps every tile the same, whatever the font size.
-    val shown = detected.takeIf { it in STRIP }
+    val shown = detected.takeIf { it in STRIP_ALL }
     AnimatedVisibility(shown != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
         val name = (shown ?: Platform.UNKNOWN)
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp, start = 4.dp)) {
@@ -612,6 +617,10 @@ private fun PlatformStrip(detected: Platform) {
 }
 
 private val STRIP = listOf(
+    Platform.INSTAGRAM, Platform.TIKTOK, Platform.X, Platform.FACEBOOK,
+    Platform.PINTEREST, Platform.BLUESKY, Platform.WHATSAPP,
+)
+private val STRIP_ALL = listOf(
     Platform.INSTAGRAM, Platform.TIKTOK, Platform.X, Platform.FACEBOOK, Platform.YOUTUBE,
     Platform.PINTEREST, Platform.BLUESKY, Platform.REDDIT, Platform.SNAPCHAT, Platform.WHATSAPP,
 )
