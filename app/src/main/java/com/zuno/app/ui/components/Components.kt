@@ -1,5 +1,24 @@
 package com.zuno.app.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -84,26 +103,6 @@ fun ZCard(
 }
 
 @Composable
-fun PlatformBadge(platform: Platform, size: Dp = 36.dp) {
-    val color = Color(platform.color)
-    Box(
-        Modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(color.copy(alpha = 0.16f))
-            .border(1.dp, color.copy(alpha = 0.45f), CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            platform.short,
-            color = color,
-            fontWeight = FontWeight.Black,
-            fontSize = (size.value * 0.36f).sp,
-        )
-    }
-}
-
-@Composable
 fun GradientButton(
     text: String,
     onClick: () -> Unit,
@@ -155,9 +154,24 @@ fun ScreenTitle(title: String, subtitle: String? = null, modifier: Modifier = Mo
 }
 
 @Composable
-fun EmptyState(icon: ImageVector, title: String, body: String, modifier: Modifier = Modifier, action: @Composable () -> Unit = {}) {
+fun EmptyState(
+    icon: ImageVector, title: String, body: String, modifier: Modifier = Modifier,
+    mood: Mood? = null, action: @Composable () -> Unit = {},
+) {
     Column(modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
+        if (mood != null) {
+            // Tap the sleeping mascot: it wakes up for a moment and says something.
+            val lines = remember {
+                listOf("Zzz… oh! Hi there.", "Nothing here yet, but I'm ready.", "Five more minutes…", "Wake me when there's media!")
+            }
+            var said by remember { mutableIntStateOf(-1) }
+            var tick by remember { mutableIntStateOf(0) }
+            LaunchedEffect(tick) { if (said >= 0) { delay(3000); said = -1 } }
+            Mascot(mood, 104.dp, onTap = { said = (said + 1 + tick) % lines.size; tick++ })
+            AnimatedVisibility(said >= 0, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+                SpeechBubble(lines[said.coerceAtLeast(0)], tailFromEnd = 0.dp, modifier = Modifier.padding(top = 4.dp))
+            }
+        } else Box(
             Modifier.size(72.dp).clip(CircleShape).background(Z.SurfaceHigh),
             contentAlignment = Alignment.Center,
         ) { Icon(icon, null, tint = Z.Violet, modifier = Modifier.size(32.dp)) }
@@ -283,4 +297,39 @@ fun Context.shareMedia(uri: Uri, mime: String) {
     val intent = Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, uri)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     startActivity(Intent.createChooser(intent, "Share via"))
+}
+
+/** Soft brand-coloured light behind the whole app. Drawn once per frame size, no animation cost. */
+fun Modifier.ambientGlow(): Modifier = drawBehind {
+    drawRect(Z.Bg)
+    val w = size.width
+    val violet = Offset(w * 0.08f, size.height * 0.02f)
+    drawCircle(Brush.radialGradient(listOf(Z.Violet.copy(alpha = 0.20f), Color.Transparent), violet, w * 0.95f), w * 0.95f, violet)
+    val pink = Offset(w * 1.0f, size.height * 0.10f)
+    drawCircle(Brush.radialGradient(listOf(Z.Pink.copy(alpha = 0.10f), Color.Transparent), pink, w * 0.75f), w * 0.75f, pink)
+}
+
+/** A moving highlight for loading placeholders. */
+@Composable
+fun rememberShimmerBrush(): Brush {
+    val t = rememberInfiniteTransition(label = "shimmer")
+    val x by t.animateFloat(-600f, 1600f, infiniteRepeatable(tween(1300, easing = LinearEasing)), label = "x")
+    return Brush.linearGradient(
+        listOf(Z.SurfaceHigh, Z.Outline.copy(alpha = 0.9f), Z.SurfaceHigh),
+        start = Offset(x, 0f), end = Offset(x + 500f, 260f),
+    )
+}
+
+/** Height of the floating bottom bar, so scrolling content can pass under it and still end above it. */
+val LocalNavInset = staticCompositionLocalOf { 0.dp }
+
+/** Compact age for small tiles: "now", "12m", "3h", "2d". */
+fun shortAgo(ts: Long): String {
+    val m = ((System.currentTimeMillis() - ts) / 60_000).coerceAtLeast(0)
+    return when {
+        m < 1 -> "now"
+        m < 60 -> "${m}m"
+        m < 24 * 60 -> "${m / 60}h"
+        else -> "${m / (24 * 60)}d"
+    }
 }

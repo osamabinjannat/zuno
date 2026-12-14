@@ -1,5 +1,29 @@
 package com.zuno.app.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
+import com.zuno.app.ui.components.LocalNavInset
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import com.zuno.app.ui.components.ambientGlow
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -8,10 +32,8 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DonutLarge
@@ -21,9 +43,6 @@ import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,50 +89,78 @@ fun ZunoRoot(sharedLink: StateFlow<String?>, onLinkConsumed: () -> Unit) {
         }
     }
 
+    Box(Modifier.fillMaxSize().ambientGlow()) {
     Scaffold(
-        containerColor = Z.Bg,
-        bottomBar = {
-            Column {
-                Box(Modifier.fillMaxWidth().height(1.dp).background(Z.Outline))
-                NavigationBar(containerColor = Z.Surface, tonalElevation = 0.dp) {
-                    Tab.entries.forEach { t ->
-                        NavigationBarItem(
-                            selected = tab == t,
-                            onClick = { tab = t },
-                            icon = {
-                                if (t == Tab.LIBRARY && activeCount > 0) {
-                                    BadgedBox(badge = { Badge(containerColor = Z.Pink) { Text("$activeCount") } }) {
-                                        Icon(t.icon, t.label)
-                                    }
-                                } else {
-                                    Icon(t.icon, t.label)
-                                }
-                            },
-                            label = { Text(t.label) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = Z.Text, selectedTextColor = Z.Text,
-                                unselectedIconColor = Z.TextFaint, unselectedTextColor = Z.TextFaint,
-                                indicatorColor = Z.Violet.copy(alpha = 0.25f),
-                            ),
-                        )
-                    }
-                }
-            }
-        },
+        containerColor = Color.Transparent,
+        bottomBar = { FloatingNav(tab, activeCount) { tab = it } },
     ) { pad ->
         AnimatedContent(
             targetState = tab,
             transitionSpec = {
                 (fadeIn(tween(220)) + scaleIn(tween(220), initialScale = 0.98f)) togetherWith fadeOut(tween(120))
             },
-            modifier = Modifier.fillMaxSize().padding(pad),
+            modifier = Modifier.fillMaxSize().padding(top = pad.calculateTopPadding()),
             label = "tabs",
         ) { t ->
+          CompositionLocalProvider(LocalNavInset provides pad.calculateBottomPadding()) {
             when (t) {
-                Tab.HOME -> HomeScreen(homeVm, onOpenSettings = { tab = Tab.SETTINGS }, onOpenStatus = { tab = Tab.STATUS })
+                Tab.HOME -> HomeScreen(homeVm, onOpenSettings = { tab = Tab.SETTINGS }, onOpenStatus = { tab = Tab.STATUS }, onOpenLibrary = { tab = Tab.LIBRARY })
                 Tab.STATUS -> StatusScreen(viewModel())
                 Tab.LIBRARY -> LibraryScreen(viewModel())
                 Tab.SETTINGS -> SettingsScreen()
+            }
+          }
+        }
+    }
+    }
+}
+
+/** A floating pill bar: the selected tab expands into a gradient capsule with its label. */
+@Composable
+private fun FloatingNav(current: Tab, activeCount: Int, onSelect: (Tab) -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    Box(
+        Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            Modifier
+                .shadow(28.dp, CircleShape, ambientColor = Z.Violet, spotColor = Z.Violet)
+                .clip(CircleShape)
+                .background(Z.SurfaceHigh)
+                .border(1.dp, Z.Outline, CircleShape)
+                .padding(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Tab.entries.forEach { t ->
+                val selected = t == current
+                val fill by animateFloatAsState(if (selected) 1f else 0f, spring(stiffness = 500f), label = "fill")
+                Row(
+                    Modifier
+                        .clip(CircleShape)
+                        .drawBehind { if (fill > 0f) drawRect(Z.brandBrush, alpha = fill) }
+                        .selectable(selected = selected, role = Role.Tab) {
+                            if (!selected) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onSelect(t)
+                        }
+                        .animateContentSize(spring(dampingRatio = 0.8f, stiffness = 500f))
+                        .padding(horizontal = if (selected) 18.dp else 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val tint = if (selected) Color.White else Z.TextDim
+                    if (t == Tab.LIBRARY && activeCount > 0) {
+                        BadgedBox(badge = { Badge(containerColor = Z.Pink, contentColor = Color.White) { Text("$activeCount") } }) {
+                            Icon(t.icon, t.label, tint = tint, modifier = Modifier.size(22.dp))
+                        }
+                    } else {
+                        Icon(t.icon, t.label, tint = tint, modifier = Modifier.size(22.dp))
+                    }
+                    if (selected) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(t.label, color = Color.White, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    }
+                }
             }
         }
     }

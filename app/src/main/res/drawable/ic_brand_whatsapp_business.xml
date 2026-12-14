@@ -1,0 +1,6 @@
+<!-- WhatsApp Business mark: the WhatsApp speech-bubble outline (Simple Icons, CC0) with a bold "B". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M 12.051 21.785 h -.004 a 9.87 9.87 0 0 1 -5.031 -1.378 l -.361 -.214 -3.741 .982 .998 -3.648 -.235 -.374 a 9.86 9.86 0 0 1 -1.51 -5.26 c .001 -5.45 4.436 -9.884 9.888 -9.884 2.64 0 5.122 1.03 6.988 2.898 a 9.825 9.825 0 0 1 2.893 6.994 c -.003 5.45 -4.437 9.884 -9.885 9.884 m 8.413 -18.297 A 11.815 11.815 0 0 0 12.05 0 C 5.495 0 .16 5.335 .157 11.892 c 0 2.096 .547 4.142 1.588 5.945 L .057 24 l 6.305 -1.654 a 11.882 11.882 0 0 0 5.683 1.448 h .005 c 6.554 0 11.89 -5.335 11.893 -11.893 a 11.821 11.821 0 0 0 -3.48 -8.413 Z" />
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M8.6,7 H12.9 C14.6,7 15.5,7.95 15.5,9.3 C15.5,10.25 15,10.95 14.25,11.25 C15.25,11.55 15.9,12.35 15.9,13.5 C15.9,15.3 14.7,16.8 12.9,16.8 H8.6 Z M10.6,8.7 V10.6 H12.55 C13.15,10.6 13.5,10.25 13.5,9.65 C13.5,9.05 13.15,8.7 12.55,8.7 Z M10.6,12.2 V15.1 H12.75 C13.45,15.1 13.85,14.6 13.85,13.65 C13.85,12.7 13.45,12.2 12.75,12.2 Z" />
+</vector>

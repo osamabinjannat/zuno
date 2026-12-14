@@ -31,6 +31,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(HomeState(quality = c.settings.state.value.quality))
     val state = _state.asStateFlow()
     val tasks = c.downloader.tasks
+    val recent = c.history.items
     private var job: Job? = null
 
     fun onInput(text: String) {
