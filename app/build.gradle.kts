@@ -19,8 +19,8 @@ android {
         applicationId = "com.zuno.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.3.0"
+        versionCode = 7
+        versionName = "1.3.1"
     }
 
     signingConfigs {
@@ -39,7 +39,9 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            // Never fall back to the debug key: an APK signed with it can't be updated by real releases.
+            // Without keystore.properties the build produces an unsigned APK instead.
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 

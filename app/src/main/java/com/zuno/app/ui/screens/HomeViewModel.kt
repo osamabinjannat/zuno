@@ -9,6 +9,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.zuno.app.container
 import com.zuno.app.data.ExtractException
+import com.zuno.app.data.describeError
 import com.zuno.app.data.MediaInfo
 import com.zuno.app.data.Platform
 import kotlinx.coroutines.CancellationException
@@ -59,6 +60,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                 platform = if (url == null || links.size > 1) Platform.UNKNOWN else Platform.detect(url),
                 error = null,
                 info = it.info?.takeIf { info -> info.sourceUrl == url },
+                // A size picked for one post doesn't carry over to the next link.
+                quality = if (it.info != null && it.info.sourceUrl != url) defaultQuality() else it.quality,
             )
         }
     }
@@ -71,7 +74,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         job?.cancel()
-        _state.update { it.copy(loading = true, error = null) }
+        _state.update { it.copy(loading = true, error = null, batch = emptyList(), batchRunning = false) }
         job = viewModelScope.launch {
             try {
                 val info = c.extractor.resolve(url, _state.value.quality)
@@ -81,10 +84,12 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: ExtractException) {
                 _state.update { it.copy(loading = false, info = null, error = e.message, errorNeedsSetup = e.needsSetup) }
             } catch (e: Exception) {
-                _state.update { it.copy(loading = false, info = null, error = "Something went wrong: ${e.message}", errorNeedsSetup = false) }
+                _state.update { it.copy(loading = false, info = null, error = describeError(e), errorNeedsSetup = false) }
             }
         }
     }
+
+    private fun defaultQuality() = c.settings.state.value.quality
 
     init {
         // Follow the default quality when it's changed in Settings.
@@ -125,10 +130,11 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             )
         }
         job = viewModelScope.launch {
+          try {
             links.forEachIndexed { i, url ->
                 setBatch(i) { it.copy(status = BatchStatus.FETCHING) }
                 try {
-                    val q = _state.value.quality
+                    val q = defaultQuality()
                     val info = c.extractor.resolve(url, q)
                     info.items.forEachIndexed { n, item -> c.downloader.enqueue(info, item.forQuality(q), n) }
                     val count = info.items.size
@@ -136,10 +142,12 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    setBatch(i) { it.copy(status = BatchStatus.FAILED, message = e.message ?: "Couldn't fetch this link") }
+                    setBatch(i) { it.copy(status = BatchStatus.FAILED, message = if (e is ExtractException) e.message else describeError(e)) }
                 }
             }
+          } finally {
             _state.update { it.copy(batchRunning = false) }
+          }
         }
     }
 
@@ -148,14 +156,14 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun clearBatch() {
         job?.cancel()
-        _state.update { HomeState(quality = it.quality) }
+        _state.update { HomeState(quality = defaultQuality()) }
     }
 
     fun preview(i: Int) = _state.update { it.copy(previewIndex = i) }
 
     fun clear() {
         job?.cancel()
-        _state.update { HomeState(quality = it.quality) }
+        _state.update { HomeState(quality = defaultQuality()) }
     }
 
     /** Queues the selected items. Returns how many were queued. */

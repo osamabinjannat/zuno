@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <defs>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7C5CFF"/><stop offset="0.55" stop-color="#FF4D8D"/><stop offset="1" stop-color="#FFB547"/>
+    </linearGradient>
+    <linearGradient id="brandH" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7C5CFF"/><stop offset="0.55" stop-color="#FF4D8D"/><stop offset="1" stop-color="#FFB547"/>
+    </linearGradient>
+    <linearGradient id="zgrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8B6BFF"/><stop offset="0.55" stop-color="#FF4D8D"/><stop offset="1" stop-color="#FFB547"/>
+    </linearGradient>
+    <linearGradient id="ig" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#FEDA75"/><stop offset="0.3" stop-color="#FA7E1E"/><stop offset="0.55" stop-color="#D62976"/>
+      <stop offset="0.8" stop-color="#962FBF"/><stop offset="1" stop-color="#4F5BD5"/>
+    </linearGradient>
+    <radialGradient id="glowV" cx="0.1" cy="0.02" r="0.95"><stop offset="0" stop-color="#7C5CFF" stop-opacity="0.22"/><stop offset="1" stop-color="#7C5CFF" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glowP" cx="1" cy="0.12" r="0.75"><stop offset="0" stop-color="#FF4D8D" stop-opacity="0.12"/><stop offset="1" stop-color="#FF4D8D" stop-opacity="0"/></radialGradient>
+    <radialGradient id="markGlow" cx="0.37" cy="0.35" r="0.6"><stop offset="0" stop-color="#7C5CFF" stop-opacity="0.45"/><stop offset="1" stop-color="#7C5CFF" stop-opacity="0"/></radialGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0.55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.65"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#7C5CFF" flood-opacity="0.35"/></filter>
+    <clipPath id="screen"><rect width="390" height="844" rx="44"/></clipPath>
+  </defs><circle cx="24" cy="24" r="23.0" fill="#000" stroke="#262633"/><g transform="translate(12.408,12.408) scale(0.9660000000000001)"><path d="M 18.901 1.153 h 3.68 l -8.04 9.19 L 24 22.846 h -7.406 l -5.8 -7.584 -6.638 7.584 H .474 l 8.6 -9.83 L 0 1.154 h 7.594 l 5.243 6.932 Z M 17.61 20.644 h 2.039 L 6.486 3.24 H 4.298 Z" fill="#fff" fill-rule="nonzero"/></g></svg>

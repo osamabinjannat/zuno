@@ -76,9 +76,12 @@ class HistoryStore(private val context: Context, private val scope: CoroutineSco
                     .put("size", r.size).put("at", r.createdAt)
             )
         }
+        // A full disk must not crash the app; the previous history file is kept as it was.
         val tmp = File(file.parentFile, "history.json.tmp")
-        tmp.writeText(arr.toString())
-        tmp.renameTo(file)
+        runCatching {
+            tmp.writeText(arr.toString())
+            if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
+        }.onFailure { tmp.delete() }
     }
 
     private fun parse(text: String): List<DownloadRecord> {

@@ -80,6 +80,8 @@ import kotlinx.coroutines.withContext
 // Updates
 // ---------------------------------------------------------------------------------------------
 
+private var autoInstalled: String? = null
+
 /** Shown over any screen when a newer ZUNO is on GitHub Releases. */
 @Composable
 fun UpdateDialog() {
@@ -93,9 +95,13 @@ fun UpdateDialog() {
         is UpdateState.Failed -> s.release ?: return
         else -> return
     }
+    // Opens the installer by itself once per download, not again on every rotation.
     LaunchedEffect(state) {
         val s = state
-        if (s is UpdateState.Ready && !updater.install(s.file)) ctx.toast("Couldn't open the installer")
+        if (s is UpdateState.Ready && autoInstalled != s.file.path) {
+            autoInstalled = s.file.path
+            if (!updater.install(s.file)) ctx.toast("Couldn't open the installer")
+        }
     }
     AlertDialog(
         onDismissRequest = { if (state !is UpdateState.Downloading) updater.dismiss() },
@@ -144,7 +150,9 @@ fun UpdateDialog() {
                 }
                 else -> TextButton(onClick = {
                     if (release.apkUrl != null) updater.download(release)
-                    else ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(release.pageUrl)))
+                    else runCatching {
+                        ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(release.pageUrl)))
+                    }.onFailure { ctx.toast("No browser found to open the release page") }
                 }) { Text(if (state is UpdateState.Failed) "Try again" else "Update now", color = Z.Pink) }
             }
         },
@@ -202,9 +210,3 @@ fun UpdatesCardContent() {
         )
     }
 }
-
-// ---------------------------------------------------------------------------------------------
-// Instagram sign-in (optional)
-// ---------------------------------------------------------------------------------------------
-
-/** Settings card for the optional Instagram sign-in: warning first, then Instagram's own login page. */

@@ -1,5 +1,7 @@
 package com.zuno.app.ui.screens
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.zuno.app.data.describeError
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import androidx.compose.material.icons.rounded.SystemUpdate
 import com.zuno.app.ui.components.Mascot
@@ -74,8 +76,8 @@ fun SettingsScreen() {
     val settings by c.settings.state.collectAsStateWithLifecycle()
     val focus = LocalFocusManager.current
     val scope = rememberCoroutineScope()
-    var url by remember { mutableStateOf(settings.apiUrl) }
-    var key by remember { mutableStateOf(settings.apiKey) }
+    var url by rememberSaveable { mutableStateOf(settings.apiUrl) }
+    var key by rememberSaveable { mutableStateOf(settings.apiKey) }
     var testing by remember { mutableStateOf(false) }
     var testResult by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
     val dirty = url.trim() != settings.apiUrl || key.trim() != settings.apiKey
@@ -230,7 +232,9 @@ private fun fieldColors() = OutlinedTextFieldDefaults.colors(
 
 private suspend fun testServer(c: AppContainer, url: String): Pair<Boolean, String> = withContext(Dispatchers.IO) {
     try {
-        val req = Request.Builder().url(url.trimEnd('/') + "/").header("Accept", "application/json").build()
+        val raw = url.trim()
+        val fixed = if (raw.contains("://")) raw else "https://$raw"
+        val req = Request.Builder().url(fixed.trimEnd('/') + "/").header("Accept", "application/json").build()
         c.http.newCall(req).execute().use { resp ->
             val body = resp.body?.string().orEmpty()
             val version = runCatching { JSONObject(body).optJSONObject("cobalt")?.optString("version") }.getOrNull()
@@ -243,6 +247,6 @@ private suspend fun testServer(c: AppContainer, url: String): Pair<Boolean, Stri
     } catch (e: IllegalArgumentException) {
         false to "That isn't a valid URL"
     } catch (e: Exception) {
-        false to "Couldn't connect: ${e.message ?: "network error"}"
+        false to "Couldn't connect. " + describeError(e)
     }
 }
