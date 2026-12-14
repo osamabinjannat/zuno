@@ -36,7 +36,7 @@ class TikTokExtractor(private val http: OkHttpClient, private val cookies: Memor
 
         if ("_wafchallengeid" in html || "Please wait..." in html && html.length < 5_000) {
             throw ExtractException(
-                "TikTok is showing a browser check to this connection, which ZUNO can't complete. Try again later or on a different connection, such as mobile data instead of Wi-Fi.",
+                "ZUNO can't save TikTok videos. TikTok blocks apps with a browser check.",
             )
         }
         val raw = dataRe.find(html)?.groupValues?.get(1)
