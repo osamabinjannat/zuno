@@ -44,17 +44,20 @@ class InstagramExtractor(
 
         // A reel/tv link is a video even if no source says so.
         var sawVideo = Regex("/(?:reels?|tv)/").containsMatchIn(url)
+        var sawThumbs = false
         fun attempt(media: JSONObject?): MediaInfo? {
             if (media == null) return null
             val parsed = parse(url, media)
             if (parsed.videoMissing) sawVideo = true
+            if (parsed.thumbnailsOnly) sawThumbs = true
             return parsed.info
         }
 
-        val embed = runCatching { fetchEmbed(code) }.getOrNull()
-        attempt(embed?.let { parseEmbedContext(it) })?.let { return it }
+        // Full-size sources first. The embed page now often carries only small previews.
         attempt(runCatching { queryLoggedOut(code) }.getOrNull())?.let { return it }
         attempt(runCatching { fetchPostPage(code) }.getOrNull())?.let { return it }
+        val embed = runCatching { fetchEmbed(code) }.getOrNull()
+        attempt(embed?.let { parseEmbedContext(it) })?.let { return it }
         attempt(runCatching { queryGraphQL(code, embed.orEmpty()) }.getOrNull())?.let { return it }
         embed?.let { parseEmbedLoose(url, it, allowPhoto = !sawVideo && !embedLooksLikeVideo(it)) }?.let { return it }
 
@@ -63,6 +66,12 @@ class InstagramExtractor(
                 "This is a video, but Instagram only shared its cover picture with ZUNO. Instagram does this for some " +
                     "videos when you're not logged in. Try again in a few minutes, or on a different connection.",
                 knownVideo = true,
+            )
+        }
+        if (sawThumbs) {
+            throw ExtractException(
+                "Instagram only shared small previews of this post with ZUNO, not the full-size photos. Instagram does " +
+                    "this for some posts when you're not logged in. Try again in a few minutes, or on a different connection."
             )
         }
         throw ExtractException(
@@ -161,7 +170,7 @@ class InstagramExtractor(
             ?: Regex("src=\"([^\"]+)\"[^>]*class=\"EmbeddedMediaImage\"").find(html)?.groupValues?.get(1)?.let(Extractor::decodeEntities)
         val items = when {
             video != null -> listOf(MediaItem(video, MediaType.VIDEO, image))
-            image != null && allowPhoto -> listOf(MediaItem(image, MediaType.IMAGE, image))
+            image != null && allowPhoto && !isThumbnailUrl(image) -> listOf(MediaItem(image, MediaType.IMAGE, image))
             else -> return null
         }
         return MediaInfo(url, Platform.INSTAGRAM, null, image, items, false, "Instagram")
@@ -224,7 +233,7 @@ class InstagramExtractor(
     }
 
     /** What one source gave: a complete post, or a sign that it was a video without its file. */
-    data class Parsed(val info: MediaInfo?, val videoMissing: Boolean)
+    data class Parsed(val info: MediaInfo?, val videoMissing: Boolean, val thumbnailsOnly: Boolean = false)
 
     companion object {
         const val WEB_APP_ID = "936619743392459"
@@ -308,6 +317,10 @@ class InstagramExtractor(
                     if (isVideo(n)) return Parsed(null, videoMissing = true)
                     continue
                 }
+                // A photo we only have as a small preview isn't worth saving: try another source.
+                if (item.type == MediaType.IMAGE && bestImageSide(n).let { it in 1 until MIN_PHOTO_SIDE } ) {
+                    return Parsed(null, videoMissing = false, thumbnailsOnly = true)
+                }
                 items += item
             }
             if (items.isEmpty()) return Parsed(null, false)
@@ -344,15 +357,41 @@ class InstagramExtractor(
             return image?.let { MediaItem(it, MediaType.IMAGE, it) }
         }
 
+        private const val MIN_PHOTO_SIDE = 320
+        private val THUMB_URL = Regex("[/_.=](?:s|p)(\\d{2,4})x(\\d{2,4})[/_.&]")
+
+        /** True when an Instagram image address asks the CDN for a small square preview. */
+        fun isThumbnailUrl(url: String): Boolean =
+            THUMB_URL.findAll(url).any { m -> maxOf(m.groupValues[1].toInt(), m.groupValues[2].toInt()) < MIN_PHOTO_SIDE }
+
+        /** The longer side of the best image we have for [n]; 0 when unknown, 1 when its address says it's a preview. */
+        fun bestImageSide(n: JSONObject): Int {
+            val sizes = ArrayList<Int>()
+            n.optJSONObject("image_versions2")?.optJSONArray("candidates")?.let { arr ->
+                for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { sizes += maxOf(it.optInt("width"), it.optInt("height")) }
+            }
+            n.optJSONArray("display_resources")?.let { arr ->
+                for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { sizes += maxOf(it.optInt("config_width"), it.optInt("config_height")) }
+            }
+            // Not "dimensions": that is the original's size, even when only a preview is shared.
+            val url = bestImage(n)
+            if (url != null && isThumbnailUrl(url)) return 1
+            return sizes.maxOrNull() ?: 0
+        }
+
         private fun bestImage(n: JSONObject): String? {
             n.optJSONObject("image_versions2")?.optJSONArray("candidates")?.let { arr ->
                 (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
                     .maxByOrNull { it.optInt("width") * it.optInt("height") }
                     ?.optString("url")?.takeIf { it.startsWith("http") }?.let { return it }
             }
-            val resources = n.optJSONArray("display_resources")
-            return resources?.optJSONObject(resources.length() - 1)?.optString("src")?.ifBlank { null }
-                ?: n.optString("display_url").ifBlank { null }
+            n.optJSONArray("display_resources")?.let { arr ->
+                val list = (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+                val best = list.maxByOrNull { it.optInt("config_width") * it.optInt("config_height") }
+                    ?.takeIf { it.optInt("config_width") > 0 } ?: list.lastOrNull()
+                best?.optString("src")?.takeIf { it.startsWith("http") }?.let { return it }
+            }
+            return n.optString("display_url").ifBlank { null }
         }
     }
 }
