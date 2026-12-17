@@ -57,5 +57,27 @@ enum class Platform(val label: String, val short: String, val color: Long) {
                 else -> UNKNOWN
             }
         }
+
+        private val KEEP_QUERY = setOf("v", "story_fbid", "fbid", "id")
+
+        /**
+         * A comparable key for "the same post": ignores tracking parameters, www/m., letter case in the
+         * host, a trailing slash, twitter.com vs x.com, and Instagram's /reel/ vs /p/ for the same code.
+         */
+        fun sourceKey(raw: String): String {
+            val url = raw.trim().let { if ("://" in it) it else "https://$it" }
+            val uri = runCatching { java.net.URI(url) }.getOrNull() ?: return raw.trim().lowercase()
+            var host = (uri.host ?: return raw.trim().lowercase()).lowercase()
+                .removePrefix("www.").removePrefix("m.").removePrefix("mobile.")
+            if (host == "twitter.com") host = "x.com"
+            var path = (uri.rawPath ?: "").trimEnd('/')
+            if (host == "instagram.com") {
+                Regex("^(?:/[A-Za-z0-9_.]+)?/(?:p|reels?|tv)/([A-Za-z0-9_-]+)").find(path)?.let { path = "/p/" + it.groupValues[1] }
+            }
+            if (host == "x.com") Regex("^/[^/]+/status/(\\d+)").find(path)?.let { path = "/status/" + it.groupValues[1] }
+            val query = uri.rawQuery?.split('&')
+                ?.filter { it.substringBefore('=') in KEEP_QUERY }?.sorted()?.joinToString("&").orEmpty()
+            return host + path + if (query.isNotEmpty()) "?$query" else ""
+        }
     }
 }

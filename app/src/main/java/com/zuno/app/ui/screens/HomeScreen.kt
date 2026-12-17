@@ -1,5 +1,8 @@
 package com.zuno.app.ui.screens
 
+import androidx.compose.material3.AlertDialog
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import com.zuno.app.data.BatchItem
 import com.zuno.app.data.BatchStatus
 import com.zuno.app.container
@@ -148,6 +151,37 @@ fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -
     val storageGate = rememberStorageGate()
     val askNotifications = rememberNotificationAsk()
     val haptic = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+    var dupes by remember { mutableStateOf<List<DownloadRecord>>(emptyList()) }
+    fun startDownload() {
+        val n = vm.download()
+        if (n > 0) ctx.toast(if (n == 1) "Downloading…" else "Downloading $n items…")
+    }
+    if (dupes.isNotEmpty()) {
+        val first = dupes.first()
+        val count = dupes.size
+        AlertDialog(
+            onDismissRequest = { dupes = emptyList() },
+            containerColor = Z.Surface,
+            title = { Text("Already saved", color = Z.Text) },
+            text = {
+                Text(
+                    "You saved this ${relativeTime(first.createdAt).replaceFirstChar { it.lowercase() }}" +
+                        (if (count > 1) " ($count files)" else "") + ". It's still in your gallery. Download it again?",
+                    color = Z.TextDim,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { dupes = emptyList(); storageGate { startDownload() } }) { Text("Download again") }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { dupes = emptyList(); ctx.openMedia(first.uri, first.mime) }) { Text("View") }
+                    TextButton(onClick = { dupes = emptyList() }) { Text("Cancel") }
+                }
+            },
+        )
+    }
     val recent by vm.recent.collectAsStateWithLifecycle()
     var viewing by remember { mutableStateOf<DownloadRecord?>(null) }
 
@@ -317,9 +351,9 @@ fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -
                         onDownload = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             askNotifications()
-                            storageGate {
-                                val n = vm.download()
-                                if (n > 0) ctx.toast(if (n == 1) "Downloading…" else "Downloading $n items…")
+                            scope.launch {
+                                val earlier = vm.previousSaves()
+                                if (earlier.isNotEmpty()) dupes = earlier else storageGate { startDownload() }
                             }
                         },
                     )

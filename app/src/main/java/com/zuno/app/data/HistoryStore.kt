@@ -43,6 +43,12 @@ class HistoryStore(private val context: Context, private val scope: CoroutineSco
         save()
     }
 
+    /** Earlier saves of the same post whose files are still in the gallery, newest first. */
+    fun savedFrom(sourceUrl: String): List<DownloadRecord> {
+        val key = Platform.sourceKey(sourceUrl)
+        return _items.value.filter { Platform.sourceKey(it.sourceUrl) == key && exists(it) }
+    }
+
     fun remove(id: String) {
         _items.update { list -> list.filterNot { it.id == id } }
         save()

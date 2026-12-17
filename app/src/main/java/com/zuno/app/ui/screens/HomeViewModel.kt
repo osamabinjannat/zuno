@@ -1,5 +1,8 @@
 package com.zuno.app.ui.screens
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import com.zuno.app.data.DownloadRecord
 import com.zuno.app.data.BatchItem
 import com.zuno.app.data.MediaType
 import com.zuno.app.data.QUALITIES
@@ -142,6 +145,12 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         val picked = s.selected.sorted().filter { !audio || info.items[it].type == MediaType.VIDEO }
         picked.forEach { c.downloader.enqueue(info, info.items[it].forQuality(s.quality), it, audioOnly = audio) }
         return picked.size
+    }
+
+    /** Files already saved from the post on screen (checked off the main thread). */
+    suspend fun previousSaves(): List<DownloadRecord> {
+        val info = _state.value.info ?: return emptyList()
+        return withContext(Dispatchers.IO) { c.history.savedFrom(info.sourceUrl) }
     }
 
     fun cancel(id: String) = c.downloader.cancel(id)
