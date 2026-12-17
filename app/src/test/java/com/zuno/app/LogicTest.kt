@@ -67,4 +67,15 @@ class LogicTest {
         assertEquals(listOf("https://youtu.be/dQw4w9WgXcQ", "https://bsky.app/profile/a.b/post/xyz"),
             Platform.extractUrls("watch youtu.be/dQw4w9WgXcQ and bsky.app/profile/a.b/post/xyz"))
     }
+
+    @Test fun sameSourceLinksMatch() {
+        fun same(a: String, b: String) = assertEquals(Platform.sourceKey(a), Platform.sourceKey(b))
+        fun differ(a: String, b: String) = assertFalse(Platform.sourceKey(a) == Platform.sourceKey(b))
+        same("https://www.instagram.com/reel/DhAICWsIfma/?knvt=ZG9t", "https://instagram.com/p/DhAICWsIfma")
+        same("https://www.instagram.com/someone/reel/DhAICWsIfma/", "instagram.com/reels/DhAICWsIfma/?igsh=x")
+        same("https://twitter.com/user/status/123?s=20", "https://x.com/other/status/123")
+        same("https://m.facebook.com/watch/?v=42&ref=share", "https://www.facebook.com/watch?v=42")
+        differ("https://www.instagram.com/p/AAAAAAAAAAA/", "https://www.instagram.com/p/BBBBBBBBBBB/")
+        differ("https://www.facebook.com/watch/?v=1", "https://www.facebook.com/watch/?v=2")
+    }
 }
