@@ -46,6 +46,8 @@ class ExtractException(
     message: String,
     val needsSetup: Boolean = false,
     val definitive: Boolean = false,
+    /** The post is known to be a video: never fall back to its cover picture. */
+    val knownVideo: Boolean = false,
 ) : Exception(message)
 
 data class DownloadRecord(

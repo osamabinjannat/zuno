@@ -1,5 +1,6 @@
 package com.zuno.app
 
+import android.annotation.SuppressLint
 import kotlinx.coroutines.flow.combine
 import android.app.Notification
 import android.app.NotificationChannel
@@ -149,6 +150,7 @@ class DownloadService : Service() {
             .build()
     }
 
+    @SuppressLint("MissingPermission") // a refused permission throws, and runCatching handles it
     private fun notifySafely(id: Int, n: Notification) {
         // Without the notification permission (Android 13+) this is simply a no-op.
         runCatching { NotificationManagerCompat.from(this).notify(id, n) }

@@ -101,7 +101,7 @@ class Extractor(
         }
 
         // YouTube pages only offer a thumbnail, which would look like a broken download.
-        val og = if (platform == Platform.YOUTUBE) null else try {
+        val og = if (platform == Platform.YOUTUBE || nativeError?.knownVideo == true) null else try {
             viaOpenGraph(url, platform)
         } catch (e: IOException) {
             if (apiError == null && nativeError == null) throw ExtractException("Network error: couldn't open this link. Check your connection.")
