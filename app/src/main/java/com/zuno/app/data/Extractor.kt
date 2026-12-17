@@ -100,8 +100,9 @@ class Extractor(
             }
         }
 
-        // YouTube pages only offer a thumbnail, which would look like a broken download.
-        val og = if (platform == Platform.YOUTUBE || nativeError?.knownVideo == true) null else try {
+        // YouTube pages only offer a thumbnail, which would look like a broken download. Instagram's page
+        // image is a cropped preview, and its reader has already said why the real file isn't available.
+        val og = if (platform == Platform.YOUTUBE || platform == Platform.INSTAGRAM || nativeError?.knownVideo == true) null else try {
             viaOpenGraph(url, platform)
         } catch (e: IOException) {
             if (apiError == null && nativeError == null) throw ExtractException("Network error: couldn't open this link. Check your connection.")
