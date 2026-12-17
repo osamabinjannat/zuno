@@ -1,5 +1,6 @@
 package com.zuno.app.data
 
+import androidx.annotation.RequiresApi
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
@@ -24,6 +25,7 @@ class MediaSaver(private val context: Context) {
         else saveLegacy(displayName, mime, dir, write)
     }
 
+    @RequiresApi(Build.VERSION_CODES.Q)
     private fun saveScoped(name: String, mime: String, dir: String, kind: String, write: (OutputStream) -> Unit): Uri {
         val resolver = context.contentResolver
         val collection = when (kind) {
