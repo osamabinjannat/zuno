@@ -4,6 +4,7 @@ import com.zuno.app.data.InstagramExtractor
 import com.zuno.app.data.MediaType
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -92,6 +93,34 @@ class InstagramParseTest {
 
     @Test fun stripsTheJsonGuard() {
         assertEquals(1, InstagramExtractor.parseJsonResponse("for (;;);{\"a\":1}")?.optInt("a"))
+    }
+
+
+    @Test fun carouselOfPreviewsIsRejectedSoAnotherSourceIsTried() {
+        // What the embed page now gives: carousel children with only 150px previews.
+        val media = JSONObject(
+            """{"shortcode":"ABCDEFGHIJK","edge_sidecar_to_children":{"edges":[
+                 {"node":{"is_video":false,"dimensions":{"width":1080,"height":1350},
+                  "display_url":"https://scontent.cdninstagram.com/v/t51/123_n.jpg?stp=dst-jpg_e35_s150x150_tt6&_nc_ht=x"}},
+                 {"node":{"is_video":false,"display_resources":[{"src":"https://cdn/a.jpg","config_width":150,"config_height":150}]}}]}}"""
+        )
+        val p = InstagramExtractor.parse(url, media)
+        assertNull(p.info)
+        assertTrue(p.thumbnailsOnly)
+    }
+
+    @Test fun recognisesThumbnailAddresses() {
+        assertTrue(InstagramExtractor.isThumbnailUrl("https://x/v/t51/1_n.jpg?stp=c0.135.1080.1080a_dst-jpg_e35_s150x150_tt6&_nc_ht=1"))
+        assertTrue(InstagramExtractor.isThumbnailUrl("https://x/v/t51/s150x150/1_n.jpg"))
+        assertFalse(InstagramExtractor.isThumbnailUrl("https://x/v/t51/1_n.jpg?stp=dst-jpg_e35_p1080x1080_tt6&_nc_ht=1"))
+        assertFalse(InstagramExtractor.isThumbnailUrl("https://x/v/t51/1_n.jpg?stp=dst-jpg_e35_tt6"))
+    }
+
+    @Test fun fullSizePhotoIsAccepted() {
+        val media = JSONObject("""{"code":"ABCDEFGHIJK","media_type":1,"image_versions2":{"candidates":[
+            {"url":"https://cdn/full.jpg","width":1440,"height":1800},{"url":"https://cdn/small.jpg","width":320,"height":400}]}}""")
+        val info = InstagramExtractor.parse(url, media).info
+        assertEquals("https://cdn/full.jpg", info?.items?.single()?.url)
     }
 
     private fun <T> assertNotNullAndGet(v: T?): T { assertNotNull(v); return v!! }
