@@ -113,3 +113,7 @@ docs/                   Website, brand art and the mockup generator
 Instagram, TikTok, X, Facebook, YouTube, Pinterest, Bluesky, Reddit, Snapchat and WhatsApp icons are from [Simple Icons](https://simpleicons.org) (CC0) and only show which platform a link belongs to. The trademarks belong to their owners; ZUNO isn't affiliated with any of these platforms. The WhatsApp Business mark is drawn from the WhatsApp outline.
 
 ZUNO doesn't get around private accounts or DRM. Only save content you own or have permission to use.
+
+## License
+
+ZUNO's code is released under the [MIT License](LICENSE): you can use, change and share it, including commercially, as long as you keep the copyright and license notice. The license doesn't cover the platform names and logos, which belong to their owners.
