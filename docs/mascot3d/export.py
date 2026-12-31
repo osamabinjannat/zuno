@@ -2,7 +2,8 @@
 
     node docs/mascot3d/render.mjs build/zuno3d 320 500
     node docs/mascot3d/render.mjs build/zuno3d-big 720 500 mark,happy_3,excited_2,wave
-    python docs/mascot3d/export.py build/zuno3d build/zuno3d-big
+    node docs/mascot3d/render.mjs build/zuno3d-web 640 320 happy_*,blink_*,spin_*,sleepy_0,excited_2
+    python docs/mascot3d/export.py build/zuno3d build/zuno3d-big build/zuno3d-web
 """
 import sys
 from pathlib import Path
@@ -11,7 +12,7 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parents[2]
 RES = ROOT / "app/src/main/res"
 ASSETS = ROOT / "docs/assets"
-frames, big = map(Path, sys.argv[1:3])
+frames, big, web = map(Path, sys.argv[1:4])
 
 
 def load(path, size):
@@ -56,9 +57,21 @@ icon = Image.new("RGBA", (432, 432))
 icon.paste(load(big / "mark.png", 244), (94, 94))
 webp(icon, RES / "drawable-xxxhdpi/ic_launcher_foreground.webp", 90)
 
+def strip(names, path, size=600):
+    """Pictures side by side in one file, for the website's Zuno."""
+    im = Image.new("RGBA", (size * len(names), size))
+    for i, n in enumerate(names):
+        im.paste(load(web / f"{n}.png", size), (i * size, 0))
+    webp(im, path, 80)
+
+
 # Website
+strip([f"happy_{i}" for i in range(7)] + [f"blink_{i}" for i in range(7)], ASSETS / "zuno-turn.webp")
+strip([f"spin_{i:02}" for i in range(12)], ASSETS / "zuno-spin.webp", 480)
+webp(load(web / "happy_3.png", 480), ASSETS / "mascot-hero.webp", 80)
+webp(load(web / "sleepy_0.png", 480), ASSETS / "mascot-sleepy.webp", 82)
 webp(load(big / "happy_3.png", 336), ASSETS / "mascot.webp", 82)
-webp(load(big / "excited_2.png", 336), ASSETS / "mascot-excited.webp", 82)
+webp(load(web / "excited_2.png", 640), ASSETS / "mascot-excited.webp", 82)
 webp(load(big / "wave.png", 640), ASSETS / "mascot-wave.webp", 82)
 webp(tile(256), ASSETS / "logo.webp", 85)
 tile(192).save(ASSETS / "favicon.png", optimize=True)

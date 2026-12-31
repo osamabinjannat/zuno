@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/assets/banner.webp" alt="ZUNO: Your media. Your way." width="100%"></p>
+<p align="center"><img src="docs/assets/banner.webp" alt="ZUNO: See it. Save it. Free for Android." width="100%"></p>
 
 <p align="center">
   <a href="https://github.com/osamabinjannat/zuno/releases/latest"><b>⬇ Download the APK</b></a> ·
@@ -12,12 +12,10 @@ ZUNO is a small, fast Android app for saving videos, photos and audio from **Ins
 <p align="center"><sub>The real app, with placeholder pictures.</sub></p>
 
 <p align="center">
-  <img src="docs/assets/mockup-home.webp" width="23%" alt="Home screen">
-  <img src="docs/assets/mockup-status.webp" width="23%" alt="Status screen">
-  <img src="docs/assets/mockup-library.webp" width="23%" alt="Library screen">
-  <img src="docs/assets/mockup-settings.webp" width="23%" alt="Settings screen">
+  <img src="docs/assets/screen-audio.webp" width="24%" alt="A video found by ZUNO, with Audio only selected">
+  <img src="docs/assets/screen-status.webp" width="24%" alt="WhatsApp statuses, each with a save button">
+  <img src="docs/assets/screen-library.webp" width="24%" alt="The Library, a grid of saved videos and photos">
 </p>
-<p align="center"><sub>Illustrations of the app's screens, with placeholder pictures. Regenerate them with <code>python docs/mockups/generate.py</code>.</sub></p>
 
 ## Features
 
@@ -45,11 +43,11 @@ There's a simpler iPhone version: a free Apple Shortcut, **Save with ZUNO**, tha
 1. **Direct media links** (`.mp4`, `.jpg`, …) download straight away.
 2. **Built-in readers** (no server needed):
    - **Instagram:** public posts, reels and carousels from the public embed page, with Instagram's web API as a fallback. Stories, highlights and private accounts need a login, so ZUNO can't save them.
-   - **X:** original-size photos, videos and GIFs from public posts, from X's own embedded-post page, with every MP4 quality X offers. X answers only that page, so ZUNO opens it briefly in a browser window inside the app. Paste X links one at a time, not in a list.
+   - **X:** original-size photos, videos and GIFs from public posts, from X's own embedded-post page, with every MP4 quality X offers. X answers only that page, so ZUNO opens it briefly in a browser window inside the app. X links in a list open one after another.
    - **Facebook:** public videos and reels in HD or SD, from the video files Facebook's own page lists for its player. `fb.watch` and share links work. Videos that need a login can't be saved.
    - **Pinterest:** the full-size image, or the MP4 for video pins, from the schema.org data on the public pin page. `pin.it` short links work.
    - **Bluesky:** full-size photos and the original uploaded video, through Bluesky's open AT Protocol APIs.
-   - **TikTok:** public videos in the sizes TikTok lists, and photo slideshows. TikTok only answers real browsers, so ZUNO opens the post in a browser window inside the app and reads it once the page loads. If TikTok asks for a check, you complete it yourself. The window's cookies and site data are cleared when it closes. TikTok links work one at a time, not in a list.
+   - **TikTok:** public videos in the sizes TikTok lists, and photo slideshows. TikTok only answers real browsers, so ZUNO opens the post in a browser window inside the app and reads it once the page loads. If TikTok asks for a check, you complete it yourself. The window's cookies and site data are cleared when it closes. TikTok links in a list open one after another.
 3. **Media server** (advanced, hidden under Settings › Advanced; most people never need it): a [cobalt](https://github.com/imputnet/cobalt)-compatible API you host yourself or are allowed to use. It adds **YouTube**, **Reddit**, **Snapchat** and the other sites cobalt supports, and is a fallback when a platform blocks direct requests.
    - ZUNO doesn't download YouTube by itself, since that means defeating YouTube's protection of its video streams. Reddit blocks apps from reading posts directly, and Snapchat only serves its pages to full web browsers.
 4. **Public page data:** if a page exposes `og:video` or `og:image`, ZUNO can save that.
@@ -108,7 +106,7 @@ app/src/main/java/com/zuno/app/
                         AudioExtractor, MediaSaver, History, Settings, Updater
   ui/                   ZunoRoot (bottom bar), theme/, components/ (Brand, Media, shared UI),
                         screens/ (Home, Status, Library, Settings, PostBrowser, update dialog)
-docs/                   Website, brand art and the mockup generator
+docs/                   Website, brand art and the scripts that draw it
 ```
 
 ## Credits and legal
