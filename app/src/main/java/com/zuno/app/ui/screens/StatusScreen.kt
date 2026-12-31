@@ -137,7 +137,7 @@ fun StatusScreen(vm: StatusViewModel) {
             label = "status",
         ) { (app, loading, connected) ->
             when {
-                loading -> Box(Modifier.fillMaxSize().padding(top = 80.dp), contentAlignment = Alignment.TopCenter) { Mascot(Mood.WORKING, 96.dp) }
+                loading -> Box(Modifier.fillMaxSize().padding(top = 80.dp), contentAlignment = Alignment.TopCenter) { Mascot(Mood.WORKING, 120.dp) }
                 !connected -> ConnectPanel(app, installed = app in s.installed, onConnect = { connect(app) })
                 else -> Column(Modifier.fillMaxSize()) {
                     Row(
@@ -288,7 +288,7 @@ private fun ConnectPanel(app: StatusApp, installed: Boolean, onConnect: () -> Un
             Row(verticalAlignment = Alignment.CenterVertically) {
                 StatusAppBadge(app, 56.dp)
                 Spacer(Modifier.weight(1f))
-                Mascot(if (installed) Mood.HAPPY else Mood.SAD, 72.dp)
+                Mascot(if (installed) Mood.HAPPY else Mood.SAD, 88.dp)
             }
             Spacer(Modifier.height(10.dp))
             Text("Connect ${app.label}", style = MaterialTheme.typography.titleLarge, color = Z.Text)

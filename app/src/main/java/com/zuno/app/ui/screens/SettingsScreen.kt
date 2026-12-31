@@ -139,7 +139,7 @@ fun SettingsScreen() {
                         Text("ZUNO ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium, color = Z.Text)
                         Text("Your media. Your way.", style = MaterialTheme.typography.bodyMedium.copy(brush = Z.brandBrush))
                     }
-                    Mascot(Mood.HAPPY, 56.dp)
+                    Mascot(Mood.HAPPY, 72.dp)
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(

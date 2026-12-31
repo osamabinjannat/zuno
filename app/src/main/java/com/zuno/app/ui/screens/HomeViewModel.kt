@@ -143,6 +143,11 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         it.copy(selected = if (i in it.selected) it.selected - i else it.selected + i)
     }
 
+    fun toggleAll() = _state.update {
+        val all = it.info?.items?.indices?.toSet().orEmpty()
+        it.copy(selected = if (it.selected == all) emptySet() else all)
+    }
+
     fun setAudioOnly(on: Boolean) = _state.update { it.copy(audioOnly = on) }
 
     /** Several links: handed to the app-wide queue, which keeps going if you leave ZUNO. */
@@ -153,6 +158,13 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun clearBatch() = c.batch.clear()
+
+    /** Fetches one queued link on its own, as if it had just been pasted. */
+    fun openFromBatch(url: String) {
+        c.batch.remove(url)
+        onInput(url)
+        fetch()
+    }
 
     fun preview(i: Int) = _state.update { it.copy(previewIndex = i) }
 
@@ -180,4 +192,6 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun cancel(id: String) = c.downloader.cancel(id)
     fun dismiss(id: String) = c.downloader.dismiss(id)
+    fun retry(id: String) = c.downloader.retry(id)
+    fun clearFinished() = c.downloader.clearFinished()
 }

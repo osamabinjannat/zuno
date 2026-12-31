@@ -3,22 +3,32 @@ Draws the ZUNO phone mockups and brand art used by the README and the website.
 
     python docs/mockups/generate.py
 
-Writes SVG files into docs/assets/. The mockups follow the app's real layout and colours but use
+Writes pictures into docs/assets/ (needs Pillow, and Edge or Chrome). Zuno and the logo come from
+docs/mascot3d. The mockups follow the app's real layout and colours but use
 placeholder pictures, so they contain no real people or posts. Platform icons are read from the
 app's own drawables (Simple Icons, CC0).
 """
+import base64
+import functools
 import re
+import subprocess
+import tempfile
 from pathlib import Path
+
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "docs" / "assets"
 DRAWABLE = ROOT / "app" / "src" / "main" / "res" / "drawable"
-OUT.mkdir(parents=True, exist_ok=True)
+SVG = ROOT / "build" / "art"
+SVG.mkdir(parents=True, exist_ok=True)
 
 BG, SURFACE, HIGH, OUTLINE = "#0A0A0F", "#13131B", "#1B1B26", "#262633"
 TEXT, DIM, FAINT = "#F4F4F8", "#9A9AAE", "#5E5E72"
 VIOLET, PINK, AMBER, MINT = "#7C5CFF", "#FF4D8D", "#FFB547", "#3DDC97"
 FONT = "Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+BROWSER = next(p for p in ["C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Google/Chrome/Application/chrome.exe",
+                            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome"] if Path(p).exists())
 W, H = 390, 844  # screen size in the mockup
 
 
@@ -106,48 +116,22 @@ def badge(platform, cx, cy, d=36):
     raise ValueError(platform)
 
 
-def mark(x, y, size, frame=True):
-    """The ZUNO logo tile (same geometry as the launcher icon, zoomed like the in-app mark)."""
-    u = size / 108
-    k = 1.35
-    def p(v):  # zoom around the centre
-        return 54 + (v - 54) * k
-    z = f"M{p(39)*u},{p(40)*u} L{p(69)*u},{p(40)*u} L{p(39)*u},{p(68)*u} L{p(69)*u},{p(68)*u}"
-    e = f"M{p(35.5)*u},{p(43.5)*u} L{p(65.5)*u},{p(43.5)*u} L{p(35.5)*u},{p(71.5)*u} L{p(65.5)*u},{p(71.5)*u}"
-    sw = 9 * u * k
-    tile = (f'<rect width="{size}" height="{size}" rx="{size*0.3}" fill="#0E0E16" stroke="{OUTLINE}"/>'
-            f'<rect width="{size}" height="{size}" rx="{size*0.3}" fill="url(#markGlow)"/>') if frame else ""
-    return (f'<g transform="translate({x},{y})">{tile}'
-            f'<path d="{e}" stroke="{VIOLET}" stroke-opacity="0.35" stroke-width="{sw}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
-            f'<path d="{z}" stroke="url(#zgrad)" stroke-width="{sw}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
-            + star(p(74) * u, p(31) * u, 6 * u * k, "#FFC56B") + star(p(80.5) * u, p(40.5) * u, 2.6 * u * k, "#FFC56BCC") + "</g>")
+@functools.lru_cache
+def embed(name):
+    """A 3D picture from docs/assets (made by docs/mascot3d) as a data URI, so each SVG stands alone."""
+    return "data:image/webp;base64," + base64.b64encode((OUT / f"{name}.webp").read_bytes()).decode()
+
+
+def mark(x, y, size):
+    """The 3D ZUNO logo tile."""
+    return f'<image href="{embed("logo")}" x="{x}" y="{y}" width="{size}" height="{size}"/>'
 
 
 def mascot(x, y, s, mood="happy"):
-    """Zuno the mascot, drawn like the app's Canvas version."""
-    bl, bt, bw, bh = x + 0.11 * s, y + 0.24 * s, 0.78 * s, 0.7 * s
-    out = [f'<ellipse cx="{x+0.5*s}" cy="{y+0.965*s}" rx="{0.26*s}" ry="{0.025*s}" fill="#000" fill-opacity="0.35"/>',
-           f'<line x1="{x+0.56*s}" y1="{bt+0.01*s}" x2="{x+0.62*s}" y2="{y+0.1*s}" stroke="{DIM}" stroke-opacity="0.7" stroke-width="{0.025*s}" stroke-linecap="round"/>',
-           star(x + 0.62 * s, y + 0.1 * s, 0.075 * s, "#FFC56B"),
-           f'<rect x="{bl}" y="{bt}" width="{bw}" height="{bh}" rx="{0.3*s}" fill="url(#zgrad)"/>',
-           f'<rect x="{bl+0.07*s}" y="{bt+0.05*s}" width="{bw*0.5}" height="{0.1*s}" rx="{0.05*s}" fill="#fff" fill-opacity="0.14"/>']
-    ey, er = bt + 0.28 * s, 0.1 * s
-    for ex in (0.37, 0.63):
-        cx = x + ex * s
-        if mood == "excited":
-            out.append(f'<path d="M{cx-0.8*er},{ey+0.2*er} Q{cx},{ey-0.9*er} {cx+0.8*er},{ey+0.2*er}" stroke="#fff" stroke-width="{0.035*s}" fill="none" stroke-linecap="round"/>')
-        else:
-            out.append(f'<ellipse cx="{cx}" cy="{ey}" rx="{er}" ry="{er}" fill="#fff"/>')
-            out.append(f'<circle cx="{cx+0.15*er}" cy="{ey}" r="{er*0.5}" fill="#1A1030"/>')
-            out.append(f'<circle cx="{cx+0.33*er}" cy="{ey-0.2*er}" r="{er*0.16}" fill="#fff"/>')
-    for cxr in (0.27, 0.73):
-        out.append(f'<ellipse cx="{x+cxr*s}" cy="{ey+0.125*s}" rx="{0.05*s}" ry="{0.025*s}" fill="#FF8FB8" fill-opacity="0.6"/>')
-    my = ey + 0.16 * s
-    if mood == "excited":
-        out.append(f'<path d="M{x+0.41*s},{my} A{0.09*s},{0.07*s} 0 0 0 {x+0.59*s},{my} Z" fill="#1A1030"/>')
-    else:
-        out.append(f'<path d="M{x+0.43*s},{my-0.02*s} Q{x+0.5*s},{my+0.05*s} {x+0.57*s},{my-0.02*s}" stroke="#1A1030" stroke-width="{0.03*s}" fill="none" stroke-linecap="round"/>')
-    return "".join(out)
+    """Zuno in 3D, standing on a soft shadow."""
+    name = {"happy": "mascot", "excited": "mascot-excited", "wave": "mascot-wave"}[mood]
+    return (f'<ellipse cx="{x+0.5*s}" cy="{y+0.955*s}" rx="{0.3*s}" ry="{0.035*s}" fill="#000" fill-opacity="0.45"/>'
+            f'<image href="{embed(name)}" x="{x}" y="{y}" width="{s}" height="{s}"/>')
 
 
 PALETTES = [("#3A1C71", "#D76D77", "#FFAF7B"), ("#0F2027", "#2C5364", "#5DE0E6"), ("#1D2671", "#C33764", "#F7B267"),
@@ -228,7 +212,8 @@ def phone(body, name):
     <rect x="{W/2-48}" y="10" width="96" height="26" rx="13" fill="#000"/>
   </g>
 </svg>"""
-    (OUT / f"{name}.svg").write_text(svg, encoding="utf-8")
+    (SVG / f"{name}.svg").write_text(svg, encoding="utf-8")
+    shoot(SVG / f"{name}.svg", OUT / f"{name}.webp", W + 24, H + 24)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -236,42 +221,35 @@ def phone(body, name):
 # ---------------------------------------------------------------------------------------------
 
 def home():
-    b = [mark(20, 62, 50),
+    b = [mark(20, 58, 52),
          text(84, 90, "ZUNO", 27, "url(#brandH)", 900, extra='letter-spacing="3"'),
          text(84, 111, "Your media. Your way.", 14, DIM),
-         mascot(W - 86, 52, 66, "excited")]
+         mascot(W - 104, 40, 86, "excited")]
     # speech bubble
-    b.append(f'<path d="M{W-62},131 l9,-10 l9,10 Z" fill="{HIGH}"/>')
-    b.append(card(118, 130, W - 138, 40, 16, HIGH))
-    b.append(text(132, 155, "Ooh, an Instagram link! Tap Fetch.", 13, TEXT))
-    # input card
-    y = 186
-    b.append(card(20, y, W - 40, 196))
-    b.append(text(38, y + 32, "Paste a link", 17, TEXT, 600))
-    b.append(f'<rect x="38" y="{y+48}" width="{W-76}" height="50" rx="16" fill="{HIGH}" stroke="#E1306C99" stroke-width="1.5"/>')
-    b.append(badge("instagram", 62, y + 73, 28))
-    b.append(text(86, y + 78, "instagram.com/reel/C9xYp2Lr…", 14, TEXT))
-    b.append(f'<path d="M{W-64},{y+67} l12,12 M{W-52},{y+67} l-12,12" stroke="{DIM}" stroke-width="2" stroke-linecap="round"/>')
-    plats = ["instagram", "x", "facebook", "pinterest", "bluesky", "whatsapp"]
-    for i, p in enumerate(plats):
-        cx = 38 + i * ((W - 76) / 6) + (W - 76) / 12
-        active = p == "instagram"
-        b.append(f'<rect x="{cx-15}" y="{y+108}" width="30" height="30" rx="10" fill="{"#E1306C24" if active else HIGH}" stroke="{"#E1306C80" if active else "none"}"/>')
-        b.append(f'<g opacity="{1 if active else 0.45}">' + badge(p, cx, y + 123, 20) + '</g>')
-    b.append(button(38, y + 146, W - 76, "Fetch media", 40))
+    b.append(f'<path d="M{W-70},141 l9,-10 l9,10 Z" fill="{HIGH}"/>')
+    b.append(card(140, 140, W - 160, 40, 16, HIGH))
+    b.append(text(154, 165, "Found it! Ready when you are.", 13, TEXT))
+    # the link, once its media is found
+    y = 196
+    b.append(card(20, y, W - 40, 86))
+    b.append(f'<rect x="38" y="{y+18}" width="{W-76}" height="50" rx="16" fill="{HIGH}" stroke="#E1306C99" stroke-width="1.5"/>')
+    b.append(badge("instagram", 62, y + 43, 28))
+    b.append(text(86, y + 48, "instagram.com/reel/C9xYp…", 14, TEXT))
+    b.append(f'<path d="M{W-64},{y+37} l12,12 M{W-52},{y+37} l-12,12" stroke="{DIM}" stroke-width="2" stroke-linecap="round"/>')
+    b.append(f'<rect x="{W-97}" y="{y+36}" width="13" height="15" rx="2.5" fill="none" stroke="{VIOLET}" stroke-width="2"/><rect x="{W-94}" y="{y+33}" width="7" height="5" rx="1.5" fill="{VIOLET}"/>')
     # result card
-    y = 396
-    b.append(card(20, y, W - 40, 340))
-    b.append(picture(21, y + 1, W - 42, 170, 21, 0))
-    b.append(f'<circle cx="{W/2}" cy="{y+86}" r="24" fill="#000" fill-opacity="0.45"/><path d="M{W/2-7},{y+74} l18,12 l-18,12 Z" fill="#fff"/>')
-    b.append(badge("instagram", 52, y + 198, 30))
-    b.append(text(76, y + 194, "Sunset ride along the coast 🌅", 15, TEXT, 600))
-    b.append(text(76, y + 212, "Video · via Instagram", 12, DIM))
-    b.append(text(38, y + 244, "Save as", 12, DIM, 600))
-    c1, w1 = chip(38, y + 252, "🎬 Video", True)
-    c2, _ = chip(38 + w1 + 8, y + 252, "♪ Audio only")
+    y = 298
+    b.append(card(20, y, W - 40, 438))
+    b.append(picture(21, y + 1, W - 42, 214, 21, 0))
+    b.append(f'<circle cx="{W/2}" cy="{y+108}" r="26" fill="#000" fill-opacity="0.45"/><path d="M{W/2-8},{y+95} l20,13 l-20,13 Z" fill="#fff"/>')
+    b.append(badge("instagram", 53, y + 247, 30))
+    b.append(text(78, y + 243, "Sunset ride along the coast", 15, TEXT, 600))
+    b.append(text(78, y + 262, "Video · via Instagram", 12, DIM))
+    b.append(text(38, y + 294, "Save as", 12, DIM, 600))
+    c1, w1 = chip(38, y + 304, "Video", True)
+    c2, _ = chip(38 + w1 + 8, y + 304, "♪ Audio only")
     b += [c1, c2]
-    b.append(button(38, y + 296, W - 76, "Download", 34))
+    b.append(button(38, y + 362, W - 76, "Download", 52))
     b.append(nav("home"))
     phone("".join(b), "mockup-home")
 
@@ -313,7 +291,7 @@ def status():
 
 
 def library():
-    b = [text(24, 96, "Library", 30, TEXT, 700), text(24, 120, "24 saved · 186 MB", 14, DIM), mascot(W - 96, 62, 52)]
+    b = [text(24, 96, "Library", 30, TEXT, 700), text(24, 120, "24 saved · 186 MB", 14, DIM), mascot(W - 104, 54, 72)]
     b.append(f'<rect x="24" y="140" width="{W-48}" height="42" rx="14" fill="{SURFACE}" stroke="{OUTLINE}"/>')
     b.append(f'<rect x="28" y="144" width="{(W-56)/2}" height="34" rx="11" fill="{HIGH}"/>')
     b.append(text(24 + (W - 48) / 4, 166, "Gallery", 14, TEXT, 600, "middle"))
@@ -355,7 +333,7 @@ def settings():
     y = 304
     b.append(card(20, y, W - 40, 150))
     b.append(text(38, y + 30, "Updates", 15, TEXT, 600))
-    b.append(text(38, y + 54, "You're on ZUNO 1.3.4. You have the latest version.", 12, DIM))
+    b.append(text(38, y + 54, "You're on ZUNO 1.7.0. You have the latest version.", 12, DIM))
     b.append(f'<rect x="38" y="{y+66}" width="{W-76}" height="36" rx="13" fill="none" stroke="{OUTLINE}"/>')
     b.append(text(W / 2, y + 89, "Check for updates", 14, TEXT, 500, "middle"))
     b.append(text(38, y + 128, "Check automatically", 14, TEXT, 500))
@@ -372,36 +350,58 @@ def settings():
     b.append(card(20, y, W - 40, 130))
     b.append(text(38, y + 30, "About", 15, TEXT, 600))
     b.append(mark(38, y + 46, 54))
-    b.append(text(104, y + 70, "ZUNO 1.3.4", 15, TEXT, 600))
+    b.append(text(104, y + 70, "ZUNO 1.7.0", 15, TEXT, 600))
     b.append(text(104, y + 90, "Your media. Your way.", 13, "url(#brandH)", 500))
-    b.append(mascot(W - 100, y + 42, 60))
+    b.append(mascot(W - 116, y + 34, 78))
     b.append(nav("settings"))
     phone("".join(b), "mockup-settings")
 
 
 def brand():
-    (OUT / "logo.svg").write_text(
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">{defs()}{mark(0, 0, 512)}</svg>',
-        encoding="utf-8")
-    (OUT / "mascot.svg").write_text(
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">{defs()}{mascot(0, 0, 200)}</svg>',
-        encoding="utf-8")
-    (OUT / "mascot-excited.svg").write_text(
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">{defs()}{mascot(0, 0, 200, "excited")}</svg>',
-        encoding="utf-8")
-    # Wide banner for the top of the README.
+    """The wide banner for the top of the README, and the picture shown when the website is shared."""
+    apps = ["instagram", "tiktok", "x", "facebook", "pinterest", "bluesky", "whatsapp"]
     bw, bh = 1280, 400
     body = [f'<rect width="{bw}" height="{bh}" fill="{BG}"/>',
             f'<rect width="{bw}" height="{bh}" fill="url(#glowV)"/><rect width="{bw}" height="{bh}" fill="url(#glowP)"/>',
-            mark(110, 110, 180),
-            text(330, 205, "ZUNO", 110, "url(#brandH)", 900, extra='letter-spacing="10"'),
-            text(336, 262, "Your media. Your way.", 34, DIM),
-            mascot(1010, 90, 200, "excited")]
-    for i, p in enumerate(["instagram", "x", "facebook", "pinterest", "bluesky", "whatsapp"]):
-        body.append(badge(p, 356 + i * 52, 320, 38))
-    (OUT / "banner.svg").write_text(
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {bw} {bh}" width="{bw}" height="{bh}">{defs()}{"".join(body)}</svg>',
-        encoding="utf-8")
+            mark(100, 110, 180),
+            text(320, 205, "ZUNO", 110, "url(#brandH)", 900, extra='letter-spacing="10"'),
+            text(326, 262, "Your media. Your way.", 34, DIM),
+            mascot(910, 46, 310, "wave")]
+    body += [badge(p, 346 + i * 52, 320, 38) for i, p in enumerate(apps)]
+    picture_of(body, "banner.webp", bw, bh, 1.5)
+
+    bw, bh = 1200, 630
+    body = [f'<rect width="{bw}" height="{bh}" fill="{BG}"/>',
+            f'<rect width="{bw}" height="{bh}" fill="url(#glowV)"/><rect width="{bw}" height="{bh}" fill="url(#glowP)"/>',
+            mark(70, 84, 92),
+            text(186, 152, "ZUNO", 60, "url(#brandH)", 900, extra='letter-spacing="6"'),
+            text(70, 290, "Your media.", 72, TEXT, 800),
+            text(70, 370, "Your way.", 72, "url(#brandH)", 800),
+            text(70, 432, "Save videos & photos from Instagram, TikTok,", 25, DIM),
+            text(70, 466, "X, Facebook and more. Free for Android.", 25, DIM),
+            mascot(640, 60, 520, "wave")]
+    body += [badge(p, 91 + i * 54, 530, 42) for i, p in enumerate(apps)]
+    picture_of(body, "og.png", bw, bh, 1)
+
+
+def picture_of(body, name, w, h, scale):
+    svg = SVG / (name.rsplit(".", 1)[0] + ".svg")
+    svg.write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}">{defs()}{"".join(body)}</svg>', encoding="utf-8")
+    shoot(svg, OUT / name, w, h, scale)
+
+
+def shoot(svg, out, w, h, scale=2):
+    """Draws an SVG with Edge or Chrome and saves it as a picture. GitHub blocks pictures inside SVGs."""
+    png = SVG / f"{out.stem}.png"
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
+        subprocess.run([BROWSER, "--headless=new", f"--user-data-dir={profile}", "--no-first-run", "--hide-scrollbars",
+                        "--default-background-color=00000000", f"--force-device-scale-factor={scale}",
+                        f"--window-size={w},{h}", f"--screenshot={png}", svg.as_uri()], check=True, capture_output=True, timeout=60)
+    im = Image.open(png)
+    if out.suffix == ".png":
+        im.convert("RGB").save(out, optimize=True)
+    else:
+        im.save(out, quality=86, method=6)
 
 
 def platform_icons():
@@ -420,4 +420,4 @@ if __name__ == "__main__":
     status()
     library()
     settings()
-    print("Wrote", ", ".join(sorted(p.name for p in OUT.glob("*.svg"))))
+    print("Wrote", ", ".join(sorted(p.name for p in OUT.glob("*.*"))))

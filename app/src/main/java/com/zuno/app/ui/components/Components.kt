@@ -1,5 +1,7 @@
 package com.zuno.app.ui.components
 
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -167,7 +169,7 @@ fun EmptyState(
             var said by remember { mutableIntStateOf(-1) }
             var tick by remember { mutableIntStateOf(0) }
             LaunchedEffect(tick) { if (said >= 0) { delay(3000); said = -1 } }
-            Mascot(mood, 104.dp, onTap = { said = (said + 1 + tick) % lines.size; tick++ })
+            Mascot(mood, 128.dp, onTap = { said = (said + 1 + tick) % lines.size; tick++ })
             AnimatedVisibility(said >= 0, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                 SpeechBubble(lines[said.coerceAtLeast(0)], tailFromEnd = 0.dp, modifier = Modifier.padding(top = 4.dp))
             }
@@ -191,6 +193,8 @@ fun DownloadTaskRow(
     onOpen: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    onShare: (() -> Unit)? = null,
+    onRetry: (() -> Unit)? = null,
 ) {
     val progress by animateFloatAsState(task.progress.coerceAtLeast(0f), label = "progress")
     val accent by animateColorAsState(
@@ -258,8 +262,14 @@ fun DownloadTaskRow(
             }
             when (task.state) {
                 TaskState.QUEUED, TaskState.RUNNING -> IconButton(onClick = onCancel) { Icon(Icons.Rounded.Close, "Cancel", tint = Z.TextDim) }
-                TaskState.DONE -> Icon(Icons.Rounded.CheckCircle, null, tint = Z.Mint, modifier = Modifier.padding(12.dp).alpha(0.9f))
-                else -> IconButton(onClick = onDismiss) { Icon(if (task.state == TaskState.FAILED) Icons.Rounded.ErrorOutline else Icons.Rounded.Close, "Dismiss", tint = accent) }
+                TaskState.DONE -> {
+                    Icon(Icons.Rounded.CheckCircle, "Saved", tint = Z.Mint, modifier = Modifier.padding(start = 8.dp).size(20.dp))
+                    if (onShare != null) IconButton(onClick = onShare) { Icon(Icons.Rounded.Share, "Share", tint = Z.TextDim, modifier = Modifier.size(20.dp)) }
+                }
+                else -> {
+                    if (onRetry != null) IconButton(onClick = onRetry) { Icon(Icons.Rounded.Refresh, "Try again", tint = Z.Violet) }
+                    IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, "Dismiss", tint = Z.TextDim) }
+                }
             }
         }
     }

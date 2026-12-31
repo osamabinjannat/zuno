@@ -47,13 +47,18 @@ class BatchQueue(
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        set(i) { it.copy(status = BatchStatus.FAILED, message = describeError(e)) }
+                        set(i) { it.copy(status = BatchStatus.FAILED, message = if ((e as? ExtractException)?.browserUrl != null) "Opens in ZUNO's browser. Tap Open." else describeError(e)) }
                     }
                 }
             } finally {
                 _state.update { it.copy(running = false) }
             }
         }
+    }
+
+    /** Takes one link off the list, for when it's opened on its own instead. */
+    fun remove(url: String) {
+        if (!_state.value.running) _state.update { s -> s.copy(items = s.items.filterNot { it.url == url }) }
     }
 
     fun clear() {
