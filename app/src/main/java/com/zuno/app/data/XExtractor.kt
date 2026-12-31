@@ -34,6 +34,11 @@ class XExtractor(private val http: OkHttpClient) {
             .build()
         val json = http.newCall(req).execute().use { resp ->
             if (resp.code == 404) throw ExtractException("This post was deleted, or it's from a protected account.", definitive = true)
+            // Since December 2026 X answers only its own embed widget, so the UI opens that widget instead.
+            if (resp.code == 403) throw ExtractException(
+                "X only opens in a browser. Paste this link on its own, and ZUNO will open it for you.",
+                browserUrl = "https://platform.twitter.com/embed/Tweet.html?id=$id&dnt=true",
+            )
             if (!resp.isSuccessful) throw ExtractException("X responded with HTTP ${resp.code}. Try again in a moment.")
             val body = resp.body?.string().orEmpty()
             if (body.isBlank()) throw ExtractException("X isn't sharing this post publicly. It may be marked sensitive or from a protected account.", definitive = true)
@@ -43,6 +48,11 @@ class XExtractor(private val http: OkHttpClient) {
                 throw ExtractException("X sent an unexpected response. Check for a ZUNO update in Settings.")
             }
         }
+        return parse(url, json)
+    }
+
+    /** Reads a post from X's own data, fetched directly or loaded by its embed widget. */
+    internal fun parse(url: String, json: JSONObject): MediaInfo {
         if (json.optString("__typename") == "TweetTombstone") {
             throw ExtractException("X isn't showing this post publicly. It may be age-restricted, from a protected account, or deleted.", definitive = true)
         }

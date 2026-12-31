@@ -42,7 +42,7 @@ There's a simpler iPhone version: a free Apple Shortcut, **Save with ZUNO**, tha
 1. **Direct media links** (`.mp4`, `.jpg`, …) download straight away.
 2. **Built-in readers** (no server needed):
    - **Instagram:** public posts, reels and carousels from the public embed page, with Instagram's web API as a fallback. Stories, highlights and private accounts need a login, so ZUNO can't save them.
-   - **X:** original-size photos, videos and GIFs from public posts, through the data X serves for embedded tweets, with every MP4 quality X offers.
+   - **X:** original-size photos, videos and GIFs from public posts, from X's own embedded-post page, with every MP4 quality X offers. X answers only that page, so ZUNO opens it briefly in a browser window inside the app. Paste X links one at a time, not in a list.
    - **Facebook:** public videos and reels in HD or SD, from the video files Facebook's own page lists for its player. `fb.watch` and share links work. Videos that need a login can't be saved.
    - **Pinterest:** the full-size image, or the MP4 for video pins, from the schema.org data on the public pin page. `pin.it` short links work.
    - **Bluesky:** full-size photos and the original uploaded video, through Bluesky's open AT Protocol APIs.
@@ -102,10 +102,9 @@ app/src/main/java/com/zuno/app/
   MainActivity.kt       Share-intent handling
   DownloadService.kt    Foreground service and notifications for downloads
   data/                 Platform detection, Extractor and per-platform readers, Downloader,
-                        AudioExtractor, MediaSaver, History, Settings, Updater,
-                        InstagramAccount, SecureStore
+                        AudioExtractor, MediaSaver, History, Settings, Updater
   ui/                   ZunoRoot (bottom bar), theme/, components/ (Brand, Media, shared UI),
-                        screens/ (Home, Status, Library, Settings, account and update dialogs)
+                        screens/ (Home, Status, Library, Settings, PostBrowser, update dialog)
 docs/                   Website, brand art and the mockup generator
 ```
 

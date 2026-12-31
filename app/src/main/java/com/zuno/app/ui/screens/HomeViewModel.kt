@@ -102,13 +102,16 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun onBrowserResult(detail: String, cookieHeader: String?, userAgent: String) {
         val url = Platform.extractUrl(_state.value.input.trim()) ?: return closeBrowser()
         try {
-            val info = c.extractor.tiktokFromBrowser(url, JSONObject(detail), cookieHeader, userAgent)
+            val info = c.extractor.fromBrowser(url, JSONObject(detail), cookieHeader, userAgent)
             _state.update { it.copy(browserUrl = null, info = info, error = null, selected = info.items.indices.toSet(), previewIndex = 0) }
         } catch (e: Exception) {
-            val message = (e as? ExtractException)?.message ?: "Couldn't read this TikTok. Check for a ZUNO update in Settings."
+            val message = (e as? ExtractException)?.message ?: "Couldn't read this post. Check for a ZUNO update in Settings."
             _state.update { it.copy(browserUrl = null, info = null, error = message, errorNeedsSetup = false) }
         }
     }
+
+    fun onBrowserError(message: String) =
+        _state.update { it.copy(browserUrl = null, info = null, error = message, errorNeedsSetup = false) }
 
     fun closeBrowser() = _state.update { it.copy(browserUrl = null) }
 
