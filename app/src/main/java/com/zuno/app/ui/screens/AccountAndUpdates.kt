@@ -105,7 +105,7 @@ fun UpdateDialog() {
     }
     AlertDialog(
         onDismissRequest = { if (state !is UpdateState.Downloading) updater.dismiss() },
-        icon = { Mascot(Mood.EXCITED, 64.dp) },
+        icon = { Mascot(Mood.EXCITED, 80.dp) },
         title = { Text("ZUNO ${release.version} is here") },
         text = {
             Column {

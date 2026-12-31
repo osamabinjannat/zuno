@@ -48,6 +48,8 @@ class Downloader(
     val tasks: StateFlow<List<DownloadTask>> = _tasks.asStateFlow()
     private val jobs = ConcurrentHashMap<String, Job>()
     private val calls = ConcurrentHashMap<String, Call>()
+    /** What each listed download was asked to fetch, so a failed one can be tried again. */
+    private val requests = ConcurrentHashMap<String, Order>()
     /** At most three files at once, so big carousels don't flood the connection or get throttled. */
     private val slots = Semaphore(3)
 
@@ -58,12 +60,28 @@ class Downloader(
         val base = info.title?.trim()?.take(80)?.ifBlank { null } ?: "${info.platform.label} ${item.type.label.lowercase()}"
         val title = (if (info.items.size > 1) "$base · ${index + 1}" else base) + if (asAudio) " (audio)" else ""
         val task = DownloadTask(id, title, info.platform, if (asAudio) MediaType.AUDIO else item.type, item.thumb ?: info.thumbnail)
-        _tasks.update { listOf(task) + it }
-        val job = scope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) { slots.withPermit { execute(task, info, item, asAudio) } }
+        start(task, Order(info, item, asAudio)) { listOf(task) + it }
+        return id
+    }
+
+    /** Runs a failed or cancelled download again, in the same place in the list. */
+    fun retry(id: String) {
+        val order = requests[id] ?: return
+        val old = _tasks.value.firstOrNull { it.id == id && !it.active } ?: return
+        requests.remove(id)
+        // A new id, so whatever is left of the first attempt can't touch this one.
+        val task = DownloadTask(UUID.randomUUID().toString(), old.title, old.platform, old.type, old.thumb)
+        start(task, order) { list -> list.map { if (it.id == id) task else it } }
+    }
+
+    private fun start(task: DownloadTask, order: Order, place: (List<DownloadTask>) -> List<DownloadTask>) {
+        val id = task.id
+        requests[id] = order
+        _tasks.update(place)
+        val job = scope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) { slots.withPermit { execute(task, order.info, order.item, order.asAudio) } }
         jobs[id] = job
         job.start()
         runCatching { onWork() }
-        return id
     }
 
     fun cancel(id: String) {
@@ -76,11 +94,20 @@ class Downloader(
 
     fun dismiss(id: String) {
         _tasks.update { list -> list.filterNot { it.id == id && !it.active } }
+        forget()
     }
 
     fun clearFinished() {
         _tasks.update { list -> list.filter { it.active } }
+        forget()
     }
+
+    private fun forget() {
+        val listed = _tasks.value.map { it.id }.toSet()
+        requests.keys.filter { it !in listed }.forEach { requests.remove(it) }
+    }
+
+    private class Order(val info: MediaInfo, val item: MediaItem, val asAudio: Boolean)
 
     private fun update(id: String, f: (DownloadTask) -> DownloadTask) {
         _tasks.update { list -> list.map { if (it.id == id) f(it) else it } }

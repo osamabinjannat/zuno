@@ -1,5 +1,14 @@
 package com.zuno.app.ui.screens
 
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import com.zuno.app.data.DownloadTask
 import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -153,9 +162,16 @@ fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     var dupes by remember { mutableStateOf<List<DownloadRecord>>(emptyList()) }
+    var suggestion by remember { mutableStateOf<String?>(null) }
+    val list = rememberLazyListState()
     fun startDownload() {
         val n = vm.download()
-        if (n > 0) ctx.toast(if (n == 1) "Downloading…" else "Downloading $n items…")
+        if (n == 0) return
+        ctx.toast(if (n == 1) "Downloading…" else "Downloading $n items…")
+        // Make room for the progress, and leave the field ready for the next link.
+        suggestion = null
+        vm.clear()
+        scope.launch { list.animateScrollToItem(0) }
     }
     if (dupes.isNotEmpty()) {
         val first = dupes.first()
@@ -185,10 +201,11 @@ fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -
     val recent by vm.recent.collectAsStateWithLifecycle()
     var viewing by remember { mutableStateOf<DownloadRecord?>(null) }
 
+    var viewingTask by remember { mutableStateOf<DownloadTask?>(null) }
+
     // Offer a supported link the user just copied, once per clipboard change. Reading only the
     // clip's timestamp first means ZUNO doesn't touch the clipboard text unless it changed.
     val windowInfo = LocalWindowInfo.current
-    var suggestion by remember { mutableStateOf<String?>(null) }
     var lastSuggestion by remember { mutableStateOf("") }
     var clipStamp by rememberSaveable { mutableLongStateOf(0L) }
     LaunchedEffect(windowInfo.isWindowFocused) {
@@ -219,11 +236,11 @@ fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -
 
     val event = when {
         s.batchRunning -> "batch:${s.batch.size}"
-        s.batch.isNotEmpty() -> "batchdone:${s.batch.count { it.status == BatchStatus.QUEUED }}"
-        s.links.size > 1 -> "links:${s.links.size}"
         s.loading -> "loading"
         s.error != null -> "error"
         s.info != null -> "found:${s.info?.items?.size}"
+        s.batch.isNotEmpty() -> "batchdone:${s.batch.count { it.status == BatchStatus.QUEUED }}"
+        s.links.size > 1 -> "links:${s.links.size}"
         s.platform != Platform.UNKNOWN -> "platform:${s.platform}"
         else -> "idle"
     }
@@ -271,6 +288,7 @@ fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -
     }
     var tip by rememberSaveable { mutableIntStateOf(0) }
     var greeted by rememberSaveable { mutableStateOf(false) }
+    val firstLook = remember { !greeted }
     LaunchedEffect(Unit) {
         if (!greeted) {
             greeted = true
@@ -281,7 +299,7 @@ fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -
     val tips = remember {
         listOf(
             "Hi, I'm Zuno! Paste a link and I'll grab it.",
-            "Tip: share a post straight to ZUNO from Instagram, X or Facebook.",
+            "Tip: share a post straight to ZUNO from Instagram, TikTok or X.",
             "Tip: copy a link, come back, and I'll offer to fetch it.",
             "Your saves live in the Library tab.",
             "WhatsApp and Business statuses are in the Status tab.",
@@ -297,16 +315,17 @@ fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -
     if (s.error != null) lastError = s.error!!
 
     LazyColumn(
+        state = list,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 28.dp + LocalNavInset.current),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        item { Header(mood, bubble, onMascotTap = { say(tips[tip % tips.size]); tip++ }) }
+        item { Header(mood, bubble, greet = firstLook, onMascotTap = { say(tips[tip % tips.size]); tip++ }) }
 
         item {
           Column {
             InputCard(
-                state = s,
+                state = s, compact = s.info != null && s.links.size <= 1,
                 onInput = vm::onInput,
                 onPaste = {
                     val text = clipboard.getText()?.text.orEmpty()
@@ -326,7 +345,7 @@ fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -
                 },
             )
             AnimatedVisibility(s.batch.isNotEmpty(), enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-                Box(Modifier.padding(top = 16.dp)) { BatchCard(s.batch, s.batchRunning, onClear = vm::clearBatch) }
+                Box(Modifier.padding(top = 16.dp)) { BatchCard(s.batch, s.batchRunning, onClear = vm::clearBatch, onOpen = { focus.clearFocus(); vm.openFromBatch(it) }) }
             }
             AnimatedVisibility(suggestion != null && s.input.isBlank(), enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                 Box(Modifier.padding(top = 16.dp)) { ClipSuggestion(
@@ -341,7 +360,10 @@ fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -
             }
 
             AnimatedVisibility(s.error != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-                Box(Modifier.padding(top = 16.dp)) { ErrorBanner(lastError, s.errorNeedsSetup, onOpenSettings, showStatusLink = s.platform == Platform.WHATSAPP, onOpenStatus = onOpenStatus) }
+                Box(Modifier.padding(top = 16.dp)) { ErrorBanner(
+                    lastError, s.errorNeedsSetup, onOpenSettings, showStatusLink = s.platform == Platform.WHATSAPP, onOpenStatus = onOpenStatus,
+                    onRetry = vm::fetch.takeIf { Platform.extractUrl(s.input) != null },
+                ) }
             }
 
             AnimatedVisibility(s.info != null, enter = fadeIn(tween(300)) + expandVertically(), exit = fadeOut() + shrinkVertically()) {
@@ -349,7 +371,7 @@ fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -
                   Box(Modifier.padding(top = 16.dp)) {
                     ResultCard(
                         info = info, state = s,
-                        onQuality = vm::setQuality, onToggle = vm::toggle, onPreview = vm::preview, onAudioOnly = vm::setAudioOnly, onVariant = vm::pickVariant,
+                        onQuality = vm::setQuality, onToggle = vm::toggle, onToggleAll = vm::toggleAll, onPreview = vm::preview, onAudioOnly = vm::setAudioOnly, onVariant = vm::pickVariant,
                         onDownload = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             askNotifications()
@@ -367,13 +389,19 @@ fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -
 
         if (tasks.isNotEmpty()) {
             item {
-                Text("Downloads", style = MaterialTheme.typography.titleMedium, color = Z.Text, modifier = Modifier.padding(top = 4.dp))
+                Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Downloads", style = MaterialTheme.typography.titleMedium, color = Z.Text, modifier = Modifier.weight(1f))
+                    if (tasks.any { !it.active }) TextButton(onClick = vm::clearFinished) { Text("Clear finished", color = Z.Violet) }
+                }
             }
-            items(tasks.take(6), key = { it.id }) { t ->
+            // Running downloads first, so a long list never hides them.
+            items(tasks.sortedByDescending { it.active }.take(8), key = { it.id }) { t ->
                 DownloadTaskRow(
                     task = t,
                     onCancel = { vm.cancel(t.id) },
-                    onOpen = { t.resultUri?.let { ctx.openMedia(it, t.mime ?: "*/*") } },
+                    onOpen = { viewingTask = t },
+                    onShare = { t.resultUri?.let { ctx.shareMedia(it, t.mime ?: "*/*") } },
+                    onRetry = { storageGate { vm.retry(t.id) } },
                     onDismiss = { vm.dismiss(t.id) },
                     modifier = Modifier.animateItem(),
                 )
@@ -389,6 +417,14 @@ fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -
         }
     }
 
+    viewingTask?.let { t ->
+        val uri = t.resultUri ?: return@let
+        val mime = t.mime ?: "*/*"
+        MediaViewer(uri, t.type != MediaType.IMAGE, onDismiss = { viewingTask = null }) {
+            ViewerAction(Icons.Rounded.Share, "Share", onClick = { ctx.shareMedia(uri, mime) })
+            ViewerAction(Icons.Rounded.OpenInNew, "Open", onClick = { ctx.openMedia(uri, mime) })
+        }
+    }
     viewing?.let { r ->
         MediaViewer(r.uri, r.isPlayable, onDismiss = { viewing = null }) {
             ViewerAction(Icons.Rounded.Share, "Share", onClick = { ctx.shareMedia(r.uri, r.mime) })
@@ -511,7 +547,7 @@ private fun QualityChip(
 }
 
 @Composable
-private fun Header(mood: Mood, bubble: String?, onMascotTap: () -> Unit) {
+private fun Header(mood: Mood, bubble: String?, greet: Boolean, onMascotTap: () -> Unit) {
     val pulse = rememberInfiniteTransition(label = "pulse")
     val glow by pulse.animateFloat(0.55f, 1f, infiniteRepeatable(tween(2200), RepeatMode.Reverse), label = "glow")
     var lastBubble by remember { mutableStateOf("") }
@@ -527,7 +563,7 @@ private fun Header(mood: Mood, bubble: String?, onMascotTap: () -> Unit) {
                 )
                 Text("Your media. Your way.", style = MaterialTheme.typography.bodyMedium, color = Z.TextDim, maxLines = 1)
             }
-            Mascot(mood, 68.dp, onTap = onMascotTap)
+            Mascot(mood, 84.dp, greet = greet, onTap = onMascotTap)
         }
         AnimatedVisibility(bubble != null, enter = fadeIn() + expandVertically(expandFrom = Alignment.Top), exit = fadeOut() + shrinkVertically()) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopEnd) {
@@ -538,15 +574,20 @@ private fun Header(mood: Mood, bubble: String?, onMascotTap: () -> Unit) {
 }
 
 @Composable
-private fun InputCard(state: HomeState, onInput: (String) -> Unit, onPaste: () -> Unit, onClear: () -> Unit, onFetch: () -> Unit) {
+private fun InputCard(state: HomeState, compact: Boolean, onInput: (String) -> Unit, onPaste: () -> Unit, onClear: () -> Unit, onFetch: () -> Unit) {
     val border by animateColorAsState(
         if (state.platform != Platform.UNKNOWN) Color(state.platform.color).copy(alpha = 0.6f) else Z.Outline,
         label = "border",
     )
     ZCard {
-        Text("Paste a link", style = MaterialTheme.typography.titleMedium, color = Z.Text)
-        Text("Instagram, TikTok, X, Facebook, Pinterest, Bluesky, or any direct media link", style = MaterialTheme.typography.bodySmall, color = Z.TextDim)
-        Spacer(Modifier.height(14.dp))
+        // Once the media is found, this shrinks to just the link so the Download button is on screen.
+        AnimatedVisibility(!compact) {
+            Column {
+                Text("Paste a link", style = MaterialTheme.typography.titleMedium, color = Z.Text)
+                Text("Instagram, TikTok, X, Facebook, Pinterest, Bluesky, or any direct media link", style = MaterialTheme.typography.bodySmall, color = Z.TextDim)
+                Spacer(Modifier.height(14.dp))
+            }
+        }
         Row(
             Modifier
                 .fillMaxWidth()
@@ -586,9 +627,12 @@ private fun InputCard(state: HomeState, onInput: (String) -> Unit, onPaste: () -
                     Text("Paste", color = Z.Violet)
                 }
             } else {
+                if (compact) IconButton(onClick = onPaste) { Icon(Icons.Rounded.ContentPaste, "Paste a new link", tint = Z.Violet, modifier = Modifier.size(20.dp)) }
                 IconButton(onClick = onClear) { Icon(Icons.Rounded.Close, "Clear", tint = Z.TextDim) }
             }
         }
+        AnimatedVisibility(!compact) {
+        Column {
         Spacer(Modifier.height(12.dp))
         if (state.links.size > 1) {
             Text(
@@ -611,6 +655,8 @@ private fun InputCard(state: HomeState, onInput: (String) -> Unit, onPaste: () -
             enabled = state.input.isNotBlank() && !(state.batchRunning && state.links.size > 1),
             loading = state.loading || (state.batchRunning && state.links.size > 1),
         )
+        }
+        }
     }
 }
 
@@ -664,7 +710,7 @@ private val STRIP_ALL = listOf(
 )
 
 @Composable
-private fun ErrorBanner(message: String, needsSetup: Boolean, onOpenSettings: () -> Unit, showStatusLink: Boolean, onOpenStatus: () -> Unit) {
+private fun ErrorBanner(message: String, needsSetup: Boolean, onOpenSettings: () -> Unit, showStatusLink: Boolean, onOpenStatus: () -> Unit, onRetry: (() -> Unit)?) {
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = Z.Error.copy(alpha = 0.08f),
@@ -681,17 +727,21 @@ private fun ErrorBanner(message: String, needsSetup: Boolean, onOpenSettings: ()
                 TextButton(onClick = onOpenSettings, modifier = Modifier.align(Alignment.End)) { Text("Open Settings", color = Z.Pink) }
             } else if (showStatusLink) {
                 TextButton(onClick = onOpenStatus, modifier = Modifier.align(Alignment.End)) { Text("Go to Status", color = Z.Pink) }
+            } else if (onRetry != null) {
+                TextButton(onClick = onRetry, modifier = Modifier.align(Alignment.End)) { Text("Try again", color = Z.Pink) }
             }
         }
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ResultCard(
     info: MediaInfo,
     state: HomeState,
     onQuality: (String) -> Unit,
     onToggle: (Int) -> Unit,
+    onToggleAll: () -> Unit,
     onPreview: (Int) -> Unit,
     onDownload: () -> Unit,
     onAudioOnly: (Boolean) -> Unit,
@@ -700,6 +750,15 @@ private fun ResultCard(
     val current = info.items.getOrElse(state.previewIndex) { info.items.first() }
     val hasVideo = info.items.any { it.type == MediaType.VIDEO }
     val audio = state.audioOnly && hasVideo
+    // On short screens, scroll just enough to show the Download button above the bottom bar.
+    val button = remember { BringIntoViewRequester() }
+    var buttonSize by remember { mutableStateOf(IntSize.Zero) }
+    val below = with(LocalDensity.current) { (LocalNavInset.current + 12.dp).toPx() }
+    LaunchedEffect(info) {
+        delay(450)
+        button.bringIntoView(Rect(0f, 0f, buttonSize.width.toFloat(), buttonSize.height + below))
+    }
+    val hasQualityChoice = current.variants.isNotEmpty() || info.supportsQuality
     ZCard(padding = PaddingValues(0.dp)) {
         RemotePreview(
             item = current.forQuality(state.quality),
@@ -717,16 +776,20 @@ private fun ResultCard(
                     )
                     val count = info.items.size
                     Text(
-                        "${if (count > 1) "$count items" else current.type.label} · via ${info.via}",
+                        "${if (count > 1) "$count items" else current.type.label} · ${if (hasQualityChoice) "" else "original quality · "}via ${info.via}",
                         style = MaterialTheme.typography.bodySmall, color = Z.TextDim,
                     )
                 }
             }
 
             if (info.items.size > 1) {
-                Spacer(Modifier.height(14.dp))
-                Text("Choose items", style = MaterialTheme.typography.labelLarge, color = Z.TextDim)
                 Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Choose items", style = MaterialTheme.typography.labelLarge, color = Z.TextDim, modifier = Modifier.weight(1f))
+                    TextButton(onClick = onToggleAll) {
+                        Text(if (state.selected.size == info.items.size) "Select none" else "Select all", color = Z.Violet)
+                    }
+                }
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     itemsIndexed(info.items) { i, item ->
                         val selected = i in state.selected
@@ -753,8 +816,6 @@ private fun ResultCard(
 
             if (hasVideo) {
                 Spacer(Modifier.height(16.dp))
-                Text("Save as", style = MaterialTheme.typography.labelLarge, color = Z.TextDim)
-                Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     QualityChip("Video", selected = !audio, enabled = true, icon = Icons.Rounded.Movie) { onAudioOnly(false) }
                     QualityChip("Audio only", selected = audio, enabled = true, icon = Icons.Rounded.MusicNote) { onAudioOnly(true) }
@@ -765,10 +826,9 @@ private fun ResultCard(
                 }
             }
 
-            if (!audio) {
-            Spacer(Modifier.height(16.dp))
-            Text("Quality", style = MaterialTheme.typography.labelLarge, color = Z.TextDim)
-            Spacer(Modifier.height(8.dp))
+            // With nothing to choose, the line under the title says "original quality" instead.
+            if (!audio && hasQualityChoice) {
+            Spacer(Modifier.height(if (hasVideo) 4.dp else 16.dp))
             if (current.variants.isNotEmpty()) {
                 // The source listed its real sizes: offer exactly those.
                 val chosen = current.variantFor(state.quality)
@@ -777,14 +837,12 @@ private fun ResultCard(
                         QualityChip(v.label, selected = v == chosen, enabled = true) { onVariant(v.height) }
                     }
                 }
-            } else if (info.supportsQuality) {
+            } else {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     QUALITIES.forEach { (key, label) ->
                         QualityChip(label, selected = state.quality == key, enabled = !state.loading) { onQuality(key) }
                     }
                 }
-            } else {
-                Text("Original quality (best available)", style = MaterialTheme.typography.bodyMedium, color = Z.Text)
             }
             }
 
@@ -804,6 +862,7 @@ private fun ResultCard(
                 onClick = onDownload,
                 icon = if (audio) Icons.Rounded.MusicNote else Icons.Rounded.Download,
                 enabled = n > 0 && !state.loading && (!audio || videos > 0),
+                modifier = Modifier.onSizeChanged { buttonSize = it }.bringIntoViewRequester(button),
             )
         }
     }
@@ -815,7 +874,7 @@ private fun HowItWorks() {
         Text("How it works", style = MaterialTheme.typography.titleMedium, color = Z.Text)
         Spacer(Modifier.height(12.dp))
         listOf(
-            Triple(Icons.Rounded.ContentPaste, "Copy a link", "Use Share → Copy link in Instagram, X or Facebook. Or share straight to ZUNO."),
+            Triple(Icons.Rounded.ContentPaste, "Copy a link", "Use Share → Copy link in Instagram, TikTok, X or Facebook. Or share straight to ZUNO."),
             Triple(Icons.Rounded.Bolt, "Fetch", "ZUNO detects the platform and finds the media."),
             Triple(Icons.Rounded.TouchApp, "Tap download", "Saved to your gallery under Movies/ZUNO, Pictures/ZUNO and Music/ZUNO."),
         ).forEachIndexed { i, (icon, title, body) ->
@@ -850,7 +909,7 @@ private fun FitText(text: String, color: Color, style: TextStyle) {
 }
 
 @Composable
-private fun BatchCard(items: List<BatchItem>, running: Boolean, onClear: () -> Unit) {
+private fun BatchCard(items: List<BatchItem>, running: Boolean, onClear: () -> Unit, onOpen: (String) -> Unit) {
     ZCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -889,7 +948,9 @@ private fun BatchCard(items: List<BatchItem>, running: Boolean, onClear: () -> U
                 when (b.status) {
                     BatchStatus.FETCHING -> CircularProgressIndicator(Modifier.size(18.dp), color = Z.Violet, strokeWidth = 2.dp)
                     BatchStatus.QUEUED -> Icon(Icons.Rounded.CheckCircle, "Queued", tint = Z.Mint, modifier = Modifier.size(20.dp))
-                    BatchStatus.FAILED -> Icon(Icons.Rounded.ErrorOutline, "Failed", tint = Z.Error, modifier = Modifier.size(20.dp))
+                    // One link at a time can use ZUNO's browser, which X and TikTok need.
+                    BatchStatus.FAILED -> if (running) Icon(Icons.Rounded.ErrorOutline, "Failed", tint = Z.Error, modifier = Modifier.size(20.dp))
+                    else TextButton(onClick = { onOpen(b.url) }) { Text("Open", color = Z.Pink) }
                     BatchStatus.WAITING -> {}
                 }
             }

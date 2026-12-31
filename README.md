@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/assets/banner.svg" alt="ZUNO: Your media. Your way." width="100%"></p>
+<p align="center"><img src="docs/assets/banner.webp" alt="ZUNO: Your media. Your way." width="100%"></p>
 
 <p align="center">
   <a href="https://github.com/osamabinjannat/zuno/releases/latest"><b>⬇ Download the APK</b></a> ·
@@ -8,11 +8,14 @@
 
 ZUNO is a small, fast Android app for saving videos, photos and audio from **Instagram, TikTok, X, Facebook, Pinterest, Bluesky and WhatsApp Status**. YouTube, Reddit and Snapchat need a media server you run yourself (Settings › Advanced). You paste a link or share it to ZUNO, and the file lands in your gallery. It needs no account and has no ads or tracking.
 
+<p align="center"><img src="docs/assets/demo.gif" width="760" alt="ZUNO spots a copied Instagram link, fetches the video, saves it, and shows it in the Library."></p>
+<p align="center"><sub>The real app, with placeholder pictures.</sub></p>
+
 <p align="center">
-  <img src="docs/assets/mockup-home.svg" width="23%" alt="Home screen">
-  <img src="docs/assets/mockup-status.svg" width="23%" alt="Status screen">
-  <img src="docs/assets/mockup-library.svg" width="23%" alt="Library screen">
-  <img src="docs/assets/mockup-settings.svg" width="23%" alt="Settings screen">
+  <img src="docs/assets/mockup-home.webp" width="23%" alt="Home screen">
+  <img src="docs/assets/mockup-status.webp" width="23%" alt="Status screen">
+  <img src="docs/assets/mockup-library.webp" width="23%" alt="Library screen">
+  <img src="docs/assets/mockup-settings.webp" width="23%" alt="Settings screen">
 </p>
 <p align="center"><sub>Illustrations of the app's screens, with placeholder pictures. Regenerate them with <code>python docs/mockups/generate.py</code>.</sub></p>
 
@@ -27,8 +30,8 @@ ZUNO is a small, fast Android app for saving videos, photos and audio from **Ins
 | 📥 **Background downloads** | Downloads keep going when you leave the app, with a progress notification, a **Cancel all** action and a "saved" summary. |
 | 💬 **WhatsApp Status** | Save statuses you've already viewed. WhatsApp and WhatsApp Business are separate and connected separately, read-only. |
 | 🔔 **Update check** | ZUNO checks GitHub Releases twice a day (you can turn it off), shows what's new, and downloads and installs the update. |
-| 🖼️ **Library** | Gallery grid and history list. View, share, open with another app, copy the source link, or delete. |
-| ✨ **Zuno the mascot** | Reacts to what you do, talks in speech bubbles, cheers when a save finishes, and does a flip if you tap it five times. |
+| 🖼️ **Library** | Gallery grid and history list, with filters for videos, photos and audio. View, share, open with another app, copy the source link, or delete. |
+| ✨ **Zuno the mascot** | A little 3D character who looks around, blinks, reacts to what you do, talks in speech bubbles, cheers when a save finishes, and spins right round if you tap it five times. |
 
 Files are saved to `Movies/ZUNO`, `Pictures/ZUNO` and `Music/ZUNO`. The app is about 2 MB and runs on Android 8.0 (API 26) and newer.
 

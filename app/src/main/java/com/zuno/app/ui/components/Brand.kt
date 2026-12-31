@@ -1,6 +1,24 @@
 package com.zuno.app.ui.components
 
 import androidx.annotation.DrawableRes
+import android.animation.ValueAnimator
+import android.content.res.Resources
+import android.util.LruCache
+import androidx.compose.foundation.Image
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlin.math.cos
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import kotlinx.coroutines.launch
@@ -10,7 +28,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.clickable
@@ -42,9 +59,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -52,7 +67,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -146,10 +160,9 @@ private fun BrandGlyph(@DrawableRes id: Int, size: Dp, tint: Color = Color.White
 // Logo
 // ---------------------------------------------------------------------------------------------
 
-private val ZGradient = listOf(Color(0xFF8B6BFF), Z.Pink, Z.Amber)
 private val SparkleColor = Color(0xFFFFC56B)
 
-/** Four-point curved star, the sparkle used in the logo and on the mascot's antenna. */
+/** Four-point curved star, used for the burst when you tap the mascot. */
 private fun DrawScope.sparkle(center: Offset, r: Float, color: Color) {
     val p = Path().apply {
         moveTo(center.x, center.y - r)
@@ -163,36 +176,33 @@ private fun DrawScope.sparkle(center: Offset, r: Float, color: Color) {
 }
 
 /**
- * The ZUNO mark: a rounded gradient Z with a soft echo behind it and a twinkling sparkle.
- * Drawn on a 108-unit grid that matches the launcher icon.
+ * The ZUNO mark: the 3D Z on its dark tile, like the launcher icon. It sways gently in space
+ * unless [animated] is off.
  */
 @Composable
 fun ZunoMark(size: Dp, modifier: Modifier = Modifier, animated: Boolean = true) {
     val t = rememberInfiniteTransition(label = "mark")
-    val spin by t.animateFloat(0f, 1f, infiniteRepeatable(tween(2600, easing = LinearEasing)), label = "twinkle")
-    val twinkle = if (animated) spin else 0.25f
-    Canvas(
+    val sway by t.animateFloat(-1f, 1f, infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "sway")
+    Box(
         modifier.size(size).clip(RoundedCornerShape(size * 0.3f)).background(Color(0xFF0E0E16))
-            .border(1.dp, Z.Outline, RoundedCornerShape(size * 0.3f)),
-    ) {
-        val u = this.size.width / 108f
-        // Glow
-        drawRect(Brush.radialGradient(listOf(Z.Violet.copy(alpha = 0.35f), Color.Transparent), Offset(40 * u, 38 * u), 62 * u))
-        drawRect(Brush.radialGradient(listOf(Z.Pink.copy(alpha = 0.22f), Color.Transparent), Offset(80 * u, 84 * u), 48 * u))
-        // Zoom the mark so it fills a small tile (the launcher grid leaves room for masks).
-        scale(1.35f, Offset(54 * u, 54 * u)) {
-            fun zPath(dx: Float, dy: Float) = Path().apply {
-                moveTo((39 + dx) * u, (40 + dy) * u); lineTo((69 + dx) * u, (40 + dy) * u)
-                lineTo((39 + dx) * u, (68 + dy) * u); lineTo((69 + dx) * u, (68 + dy) * u)
+            .drawBehind {
+                val w = this.size.width
+                drawRect(Brush.radialGradient(listOf(Z.Violet.copy(alpha = 0.35f), Color.Transparent), Offset(0.37f * w, 0.35f * w), 0.58f * w))
+                drawRect(Brush.radialGradient(listOf(Z.Pink.copy(alpha = 0.22f), Color.Transparent), Offset(0.74f * w, 0.78f * w), 0.45f * w))
             }
-            val stroke = Stroke(9 * u, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawPath(zPath(-3.5f, 3.5f), Z.Violet.copy(alpha = 0.35f), style = stroke)
-            drawPath(zPath(0f, 0f), Brush.linearGradient(ZGradient, Offset(39 * u, 40 * u), Offset(69 * u, 68 * u)), style = stroke)
-            // Sparkle pulses and turns a little.
-            val pulse = 0.75f + 0.25f * sin(twinkle * 2 * PI).toFloat()
-            rotate(twinkle * 90f, Offset(74 * u, 31 * u)) { sparkle(Offset(74 * u, 31 * u), 6 * u * pulse, SparkleColor) }
-            sparkle(Offset(80.5f * u, 40.5f * u), 2.6f * u * (1.75f - pulse), SparkleColor.copy(alpha = 0.8f))
-        }
+            .border(1.dp, Z.Outline, RoundedCornerShape(size * 0.3f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            painterResource(R.drawable.zuno_mark), null,
+            Modifier.size(size * 0.8f).graphicsLayer {
+                if (animated) {
+                    rotationY = 14f * sway
+                    rotationX = 4f * sway
+                    cameraDistance = 10f * density
+                }
+            },
+        )
     }
 }
 
@@ -202,176 +212,193 @@ fun ZunoMark(size: Dp, modifier: Modifier = Modifier, animated: Boolean = true) 
 
 enum class Mood { HAPPY, EXCITED, WORKING, SAD, SLEEPY }
 
+/** One set of 3D pictures (made by docs/mascot3d) and the picture it starts on. */
+private enum class Reel(val start: Int, vararg val ids: Int) {
+    /** 0-6 turn from left to right with 3 facing you; 7-13 are the same turns with the eyes shut. */
+    HAPPY(
+        3,
+        R.drawable.zuno_happy_0, R.drawable.zuno_happy_1, R.drawable.zuno_happy_2, R.drawable.zuno_happy_3,
+        R.drawable.zuno_happy_4, R.drawable.zuno_happy_5, R.drawable.zuno_happy_6,
+        R.drawable.zuno_blink_0, R.drawable.zuno_blink_1, R.drawable.zuno_blink_2, R.drawable.zuno_blink_3,
+        R.drawable.zuno_blink_4, R.drawable.zuno_blink_5, R.drawable.zuno_blink_6,
+    ),
+    EXCITED(1, R.drawable.zuno_excited_0, R.drawable.zuno_excited_1, R.drawable.zuno_excited_2, R.drawable.zuno_excited_3),
+    WORKING(
+        3,
+        R.drawable.zuno_working_0, R.drawable.zuno_working_1, R.drawable.zuno_working_2, R.drawable.zuno_working_3,
+        R.drawable.zuno_working_4, R.drawable.zuno_working_5, R.drawable.zuno_working_6,
+    ),
+    SAD(1, R.drawable.zuno_sad_0, R.drawable.zuno_sad_1, R.drawable.zuno_sad_2),
+    SLEEPY(0, R.drawable.zuno_sleepy_0),
+    WAVE(0, R.drawable.zuno_wave),
+    SPIN(
+        0,
+        R.drawable.zuno_spin_00, R.drawable.zuno_spin_01, R.drawable.zuno_spin_02, R.drawable.zuno_spin_03,
+        R.drawable.zuno_spin_04, R.drawable.zuno_spin_05, R.drawable.zuno_spin_06, R.drawable.zuno_spin_07,
+        R.drawable.zuno_spin_08, R.drawable.zuno_spin_09, R.drawable.zuno_spin_10, R.drawable.zuno_spin_11,
+    ),
+}
+
+private class Film(val reel: Reel, val frames: List<ImageBitmap>)
+
+/** Keeps the reels used lately, up to 30 pictures (about 10 MB), so changing mood is instant. */
+private val films = object : LruCache<Reel, Film>(30) {
+    override fun sizeOf(key: Reel, value: Film) = value.frames.size
+}
+
+private suspend fun loadFilm(res: Resources, reel: Reel): Film = films.get(reel) ?: withContext(Dispatchers.IO) {
+    Film(reel, reel.ids.map { ImageBitmap.imageResource(res, it) }).also { films.put(reel, it) }
+}
+
 /**
- * Zuno, the app's little buddy: a gradient squircle with blinking eyes and a sparkle antenna.
- * Happy when idle, excited when something good happens, scanning while it fetches, sad on errors
- * and asleep on empty screens.
+ * Zuno, the app's little buddy, in 3D: he looks around and blinks when idle, cheers when something
+ * good happens, searches while it fetches, droops on errors and sleeps on empty screens.
  *
- * Tap it and it hops with a burst of sparkles; tap it five times quickly and it does a flip.
- * [onTap] runs on every tap (for speech bubbles and the like).
+ * Tap him and he hops with a burst of sparkles; five quick taps make him spin all the way round.
+ * [onTap] runs on every tap (for speech bubbles and the like). With [greet] he waves first.
  */
 @Composable
-fun Mascot(mood: Mood, size: Dp, modifier: Modifier = Modifier, onTap: (() -> Unit)? = null) {
+fun Mascot(mood: Mood, size: Dp, modifier: Modifier = Modifier, greet: Boolean = false, onTap: (() -> Unit)? = null) {
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
+    val res = LocalContext.current.resources
     val jump = remember { Animatable(0f) }
     val burst = remember { Animatable(1f) }
-    val flip = remember { Animatable(0f) }
-    var excitedUntil by remember { mutableLongStateOf(0L) }
+    var cheering by remember { mutableStateOf(false) }
+    var cheer by remember { mutableIntStateOf(0) }
+    var spinning by remember { mutableStateOf(false) }
+    var waving by remember { mutableStateOf(greet) }
     var taps by remember { mutableStateOf(listOf<Long>()) }
-    var now by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(excitedUntil) {
-        now = System.currentTimeMillis()
-        val wait = excitedUntil - now
-        if (wait > 0) { delay(wait); now = System.currentTimeMillis() }
-    }
-    val shown = if (excitedUntil > now) Mood.EXCITED else mood
+    LaunchedEffect(cheer) { if (cheer > 0) { cheering = true; delay(1400); cheering = false } }
+    LaunchedEffect(Unit) { if (waving) { delay(2200); waving = false } }
 
-    val tapModifier = Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        val t = System.currentTimeMillis()
-        excitedUntil = t + 1400
-        taps = (taps + t).filter { t - it < 2000 }
-        val doFlip = taps.size >= 5
-        if (doFlip) taps = emptyList()
-        scope.launch {
-            jump.snapTo(0f)
-            jump.animateTo(-0.22f, tween(160, easing = FastOutSlowInEasing))
-            jump.animateTo(0f, spring(dampingRatio = 0.35f, stiffness = 500f))
-        }
-        scope.launch { burst.snapTo(0f); burst.animateTo(1f, tween(650, easing = LinearEasing)) }
-        if (doFlip) scope.launch {
-            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            flip.snapTo(0f); flip.animateTo(360f, tween(700, easing = FastOutSlowInEasing))
-        }
-        onTap?.invoke()
+    val shown = if (cheering) Mood.EXCITED else mood
+    val reel = when {
+        spinning -> Reel.SPIN
+        shown == Mood.EXCITED -> Reel.EXCITED
+        shown == Mood.WORKING -> Reel.WORKING
+        shown == Mood.SAD -> Reel.SAD
+        shown == Mood.SLEEPY -> Reel.SLEEPY
+        waving -> Reel.WAVE
+        else -> Reel.HAPPY
     }
+
+    // The previous reel stays on screen until the next one is ready, so there is never a gap.
+    var film by remember { mutableStateOf(films.get(reel)) }
+    var at by remember { mutableIntStateOf(reel.start) }
+    LaunchedEffect(reel) {
+        val next = loadFilm(res, reel)
+        at = reel.start
+        film = next
+        // With animations switched off in Android's settings, Zuno holds still.
+        val still = !ValueAnimator.areAnimatorsEnabled()
+        if (reel == Reel.SPIN) {
+            if (!still) for (i in reel.ids.indices) { at = i; delay(58) }
+            spinning = false
+        } else if (!still) play(reel) { at = it }
+    }
+
+    val tapModifier = Modifier
+        .semantics { contentDescription = "Zuno" }
+        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = "Say hi") {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            val t = System.currentTimeMillis()
+            taps = (taps + t).filter { t - it < 2000 }
+            cheer++
+            waving = false
+            if (taps.size >= 5) {
+                taps = emptyList()
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                spinning = true
+            }
+            scope.launch {
+                jump.snapTo(0f)
+                jump.animateTo(-0.22f, tween(160, easing = FastOutSlowInEasing))
+                jump.animateTo(0f, spring(dampingRatio = 0.35f, stiffness = 500f))
+            }
+            scope.launch { burst.snapTo(0f); burst.animateTo(1f, tween(650, easing = LinearEasing)) }
+            onTap?.invoke()
+        }
 
     val t = rememberInfiniteTransition(label = "mascot")
+    val lively = shown == Mood.WORKING || shown == Mood.EXCITED || reel == Reel.WAVE
     val bob by t.animateFloat(
         0f, 1f,
-        infiniteRepeatable(tween(if (shown == Mood.WORKING || shown == Mood.EXCITED) 600 else 2000, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        infiniteRepeatable(tween(if (lively) 420 else 2000, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "bob",
     )
-    val look by t.animateFloat(-1f, 1f, infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "look")
-    val spin by t.animateFloat(0f, 360f, infiniteRepeatable(tween(4000, easing = LinearEasing)), label = "spin")
     val floatZ by t.animateFloat(0f, 1f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "zz")
 
-    // Blink at random intervals.
-    val blink = remember { Animatable(1f) }
-    LaunchedEffect(shown) {
-        if (shown == Mood.SLEEPY) return@LaunchedEffect
-        while (true) {
-            delay(Random.nextLong(2200, 4800))
-            blink.animateTo(0.08f, tween(80))
-            blink.animateTo(1f, tween(120))
-        }
-    }
-
-    Canvas(
-        modifier.size(size)
-            .graphicsLayer {
-                translationY = jump.value * this.size.height
-                rotationZ = flip.value
-            }
-            .then(tapModifier),
-    ) {
+    Canvas(modifier.size(size).then(tapModifier)) {
         val s = this.size.width
-        val lift = -(if (shown == Mood.SLEEPY) 0.015f else 0.04f) * s * bob
-        val bodyTop = 0.24f * s + lift
-        val bodySize = Size(0.78f * s, 0.7f * s)
-        val bodyLeft = (s - bodySize.width) / 2
+        val ground = 0.955f * s
+        val asleep = shown == Mood.SLEEPY
+        val lift = (jump.value - (if (asleep) 0f else 0.03f) * bob) * s
 
-        // Shadow (shrinks while airborne)
-        val air = 1f + jump.value * 2.5f
-        drawOval(
-            Color.Black.copy(alpha = 0.35f * air.coerceIn(0.3f, 1f)),
-            Offset(0.24f * s + (1 - air) * 0.13f * s, 0.94f * s - jump.value * s), Size(0.52f * s * air * (1f - 0.1f * bob), 0.05f * s),
-        )
-
-        // Antenna with sparkle
-        val tip = Offset(0.62f * s, 0.1f * s + lift)
-        drawLine(Z.TextDim.copy(alpha = 0.7f), Offset(0.56f * s, bodyTop + 0.01f * s), tip, strokeWidth = 0.025f * s, cap = StrokeCap.Round)
-        rotate(spin, tip) { sparkle(tip, (if (shown == Mood.EXCITED) 0.1f else 0.075f) * s, SparkleColor) }
-
-        // Body
-        drawRoundRect(
-            Brush.linearGradient(ZGradient, Offset(bodyLeft, bodyTop), Offset(bodyLeft + bodySize.width, bodyTop + bodySize.height)),
-            Offset(bodyLeft, bodyTop), bodySize, CornerRadius(0.3f * s),
-        )
-        drawRoundRect(
-            Color.White.copy(alpha = 0.14f), Offset(bodyLeft + 0.07f * s, bodyTop + 0.05f * s),
-            Size(bodySize.width * 0.5f, 0.1f * s), CornerRadius(0.05f * s),
-        )
-
-        // Eyes
-        val eyeY = bodyTop + 0.28f * s
-        val eyeR = (if (shown == Mood.EXCITED) 0.115f else 0.1f) * s
-        listOf(0.37f, 0.63f).forEach { ex ->
-            val c = Offset(ex * s, eyeY)
-            if (shown == Mood.SLEEPY) {
-                drawArc(Color.White, 10f, 160f, false, Offset(c.x - eyeR * 0.8f, c.y - eyeR * 0.6f), Size(eyeR * 1.6f, eyeR * 1.1f),
-                    style = Stroke(0.03f * s, cap = StrokeCap.Round))
-            } else if (shown == Mood.EXCITED && blink.value > 0.4f) {
-                // Happy closed "^ ^" eyes
-                drawArc(Color.White, 200f, 140f, false, Offset(c.x - eyeR * 0.85f, c.y - eyeR * 0.5f), Size(eyeR * 1.7f, eyeR * 1.4f),
-                    style = Stroke(0.035f * s, cap = StrokeCap.Round))
-            } else {
-                val h = eyeR * 2 * blink.value
-                drawOval(Color.White, Offset(c.x - eyeR, c.y - h / 2), Size(eyeR * 2, h))
-                if (blink.value > 0.4f) {
-                    val px = when (shown) { Mood.WORKING -> look * eyeR * 0.45f; Mood.SAD -> 0f; else -> eyeR * 0.15f }
-                    val py = if (shown == Mood.SAD) eyeR * 0.35f else 0f
-                    drawCircle(Color(0xFF1A1030), eyeR * 0.5f, Offset(c.x + px, c.y + py))
-                    drawCircle(Color.White, eyeR * 0.16f, Offset(c.x + px + eyeR * 0.18f, c.y + py - eyeR * 0.2f))
-                }
-            }
+        // Shadow: stays on the ground and shrinks while Zuno is in the air.
+        val air = (1f + jump.value * 2.5f - (if (asleep) 0f else 0.1f) * bob).coerceIn(0.2f, 1.15f)
+        val shadow = Offset(0.5f * s, ground)
+        scale(1f, 0.13f, shadow) {
+            val r = 0.34f * s * air
+            drawCircle(Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.55f * air.coerceAtMost(1f)), Color.Transparent), shadow, r), r, shadow)
         }
 
-        // Cheeks (rosier when excited)
-        listOf(0.27f, 0.73f).forEach { cx ->
-            drawOval(
-                Color(0xFFFF8FB8).copy(alpha = if (shown == Mood.EXCITED) 0.8f else 0.55f),
-                Offset(cx * s - 0.05f * s, eyeY + 0.1f * s), Size(0.1f * s, 0.05f * s),
-            )
-        }
-
-        // Mouth
-        val my = eyeY + 0.16f * s
-        val mouth = Stroke(0.03f * s, cap = StrokeCap.Round)
-        val dark = Color(0xFF1A1030)
-        when (shown) {
-            Mood.HAPPY -> drawArc(dark, 20f, 140f, false, Offset(0.42f * s, my - 0.07f * s), Size(0.16f * s, 0.12f * s), style = mouth)
-            Mood.EXCITED -> {
-                drawArc(dark, 0f, 180f, true, Offset(0.41f * s, my - 0.06f * s), Size(0.18f * s, 0.14f * s))
-                drawArc(Color(0xFFFF6F9A), 20f, 140f, true, Offset(0.45f * s, my - 0.0f * s), Size(0.1f * s, 0.07f * s))
+        // Stretches on the way up, squashes on landing and breathes in between.
+        film?.let { f ->
+            val stretch = 1f - 0.35f * jump.value + (if (asleep) 0.03f else 0.012f) * bob
+            val tilt = if (f.reel == Reel.WAVE) 5f * (bob - 0.5f) else 0f
+            withTransform({
+                translate(0f, lift)
+                scale(2f - stretch, stretch, Offset(0.5f * s, ground))
+                rotate(tilt, Offset(0.5f * s, ground))
+            }) {
+                drawImage(
+                    f.frames[at.coerceIn(f.frames.indices)],
+                    dstSize = IntSize(s.roundToInt(), s.roundToInt()), filterQuality = FilterQuality.Medium,
+                )
             }
-            Mood.WORKING -> drawOval(dark, Offset(0.47f * s, my - 0.02f * s), Size(0.06f * s, 0.07f * s))
-            Mood.SAD -> drawArc(dark, 200f, 140f, false, Offset(0.43f * s, my), Size(0.14f * s, 0.1f * s), style = mouth)
-            Mood.SLEEPY -> drawLine(dark, Offset(0.46f * s, my), Offset(0.54f * s, my), 0.03f * s, StrokeCap.Round)
         }
 
         // Floating "z" when asleep
-        if (shown == Mood.SLEEPY) {
-            val zx = 0.8f * s + floatZ * 0.08f * s
-            val zy = 0.22f * s - floatZ * 0.16f * s
+        if (asleep) {
+            val zx = 0.84f * s + floatZ * 0.08f * s
+            val zy = 0.2f * s - floatZ * 0.16f * s
             val zs = 0.07f * s * (0.6f + floatZ * 0.6f)
-            val a = (1f - floatZ).coerceIn(0f, 1f)
             val zp = Path().apply { moveTo(zx, zy); lineTo(zx + zs, zy); lineTo(zx, zy + zs); lineTo(zx + zs, zy + zs) }
-            drawPath(zp, Z.TextDim.copy(alpha = a), style = Stroke(0.02f * s, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(zp, Z.TextDim.copy(alpha = (1f - floatZ).coerceIn(0f, 1f)), style = Stroke(0.02f * s, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
 
         // Sparkle burst after a tap
         if (burst.value < 1f) {
-            val center = Offset(0.5f * s, bodyTop + bodySize.height * 0.45f)
+            val center = Offset(0.5f * s, 0.55f * s)
             val colors = listOf(SparkleColor, Z.Pink, Color.White, Z.Violet, SparkleColor, Z.Mint)
             repeat(6) { i ->
                 val angle = (i * 60f + 30f) * (PI / 180f).toFloat()
-                val dist = (0.3f + 0.35f * burst.value) * s
-                val p = Offset(center.x + kotlin.math.cos(angle) * dist, center.y + sin(angle) * dist)
+                val dist = (0.34f + 0.35f * burst.value) * s
+                val p = Offset(center.x + cos(angle) * dist, center.y + sin(angle) * dist)
                 sparkle(p, 0.06f * s * (1f - burst.value * 0.6f), colors[i].copy(alpha = 1f - burst.value))
             }
         }
+    }
+}
+
+/** Plays [reel] until cancelled, calling [show] with each picture's number. */
+private suspend fun play(reel: Reel, show: (Int) -> Unit) {
+    var at = reel.start
+    suspend fun turnTo(target: Int, step: Long) {
+        while (at != target) { at += if (target > at) 1 else -1; show(at); delay(step) }
+    }
+    when (reel) {
+        Reel.HAPPY -> while (true) {
+            delay(Random.nextLong(900, 2600))
+            if (Random.nextInt(5) < 3) {
+                repeat(if (Random.nextInt(4) == 0) 2 else 1) { show(at + 7); delay(110); show(at); delay(130) }
+            } else turnTo(if (at == 3) listOf(0, 1, 5, 6).random() else 3, 34)
+        }
+        Reel.WORKING -> while (true) { turnTo(6, 55); delay(260); turnTo(0, 55); delay(260) }
+        Reel.EXCITED -> while (true) { turnTo(3, 70); turnTo(0, 70) }
+        Reel.SAD -> while (true) { delay(1500); turnTo(2, 90); delay(1500); turnTo(0, 90) }
+        else -> Unit
     }
 }
 

@@ -14,7 +14,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0A0A0F">
-<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="icon" href="assets/logo.webp" type="image/webp">
 <link rel="icon" href="assets/favicon.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="assets/favicon.png">
 <style>
@@ -100,11 +100,11 @@
   .orb { position: absolute; width: 48px; height: 48px; z-index: 4; filter: drop-shadow(0 8px 16px rgba(0, 0, 0, .5)); animation: bob 5s ease-in-out infinite; }
   .orb.o2 { animation-delay: -1s; } .orb.o3 { animation-delay: -2s; } .orb.o4 { animation-delay: -3s; } .orb.o5 { animation-delay: -4s; }
   @keyframes bob { 50% { transform: translateY(-10px) rotate(4deg); } }
-  .buddy { position: absolute; z-index: 5; left: 8%; bottom: 8px; width: 112px; cursor: pointer; animation: bob 3.4s ease-in-out infinite; }
+  .buddy { position: absolute; z-index: 5; left: 2%; bottom: 8px; width: 150px; cursor: pointer; animation: bob 3.4s ease-in-out infinite; }
   .buddy.hop { animation: hop .6s ease-out; }
   @keyframes hop { 40% { transform: translateY(-46px) scale(1.08) rotate(-6deg); } 100% { transform: none; } }
   .bubble {
-    position: absolute; z-index: 6; left: calc(8% + 96px); bottom: 104px; background: var(--high); border: 1px solid var(--outline);
+    position: absolute; z-index: 6; left: calc(2% + 132px); bottom: 132px; background: var(--high); border: 1px solid var(--outline);
     padding: 10px 14px; border-radius: 16px 16px 16px 4px; font-size: 14px; max-width: 220px;
     opacity: 0; transform: translateY(6px); transition: .3s; pointer-events: none;
   }
@@ -144,6 +144,7 @@
   .mini-icons img { width: 34px; height: 34px; }
   .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 99px; background: var(--brand); color: #fff; vertical-align: 3px; margin-left: 8px; }
 
+  .demo { display: block; width: min(100%, 860px); height: auto; margin: 0 auto 28px; border-radius: 28px; border: 1px solid var(--outline); box-shadow: 0 30px 90px rgba(124, 92, 255, .18); }
   .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; counter-reset: s; }
   .steps .card::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--brand); font-weight: 800; margin-bottom: 16px; }
 
@@ -208,8 +209,8 @@
     .phone { width: 180px; } .phone.mid { width: 222px; }
     .phone.left { left: -12px; } .phone.right { right: -12px; }
     .orb { display: none; }
-    .buddy { width: 84px; left: 2%; }
-    .bubble { left: calc(2% + 74px); bottom: 80px; }
+    .buddy { width: 112px; left: 2%; }
+    .bubble { left: calc(2% + 100px); bottom: 104px; }
     .bento, .steps { grid-template-columns: 1fr; }
     .card.feature { grid-column: span 1; }
     th:nth-child(3), td:nth-child(3) { display: none; }
@@ -226,7 +227,7 @@
 
 <nav id="nav">
   <div class="wrap">
-    <a class="brand" href="#"><img src="assets/logo.svg" alt=""><b class="grad">ZUNO</b></a>
+    <a class="brand" href="#"><img src="assets/logo.webp" alt=""><b class="grad">ZUNO</b></a>
     <div class="links">
       <a href="#features">Features</a>
       <a href="#platforms">Platforms</a>
@@ -257,15 +258,15 @@
     </div>
 
     <div class="stage" aria-hidden="true">
-      <img class="phone left" src="assets/mockup-status.svg" alt="">
-      <img class="phone right" src="assets/mockup-library.svg" alt="">
-      <img class="phone mid" src="assets/mockup-home.svg" alt="">
+      <img class="phone left" src="assets/mockup-status.webp" alt="">
+      <img class="phone right" src="assets/mockup-library.webp" alt="">
+      <img class="phone mid" src="assets/mockup-home.webp" alt="">
       <img class="orb" src="assets/icons/instagram.svg" alt="" style="left:6%;top:4%">
       <img class="orb o2" src="assets/icons/whatsapp.svg" alt="" style="right:4%;top:10%">
       <img class="orb o3" src="assets/icons/facebook.svg" alt="" style="right:-2%;top:52%">
       <img class="orb o4" src="assets/icons/x.svg" alt="" style="left:-2%;top:44%">
       <img class="orb o5" src="assets/icons/pinterest.svg" alt="" style="right:16%;bottom:2%">
-      <img class="buddy" id="buddy" src="assets/mascot.svg" alt="" title="Tap me">
+      <img class="buddy" id="buddy" src="assets/mascot-wave.webp" alt="" title="Tap me">
       <div class="bubble" id="bubble">Hi, I'm Zuno!</div>
     </div>
   </div>
@@ -309,9 +310,15 @@
   <section id="how">
     <p class="kicker">How it works</p>
     <h2>Three steps. About five seconds.</h2>
-    <p class="sub">No sign-up, no setup.</p>
+    <p class="sub">No sign-up, no setup. This is the real app, with placeholder pictures.</p>
+    <!-- The same film as demo.gif, but sharper and smaller. Browsers that can't play it show the GIF. -->
+    <video class="demo reveal" id="demo" autoplay muted loop playsinline poster="assets/demo-poster.webp" width="1600" height="1216"
+      aria-label="ZUNO spots a copied Instagram link, fetches the video, saves it, and shows it in the Library.">
+      <source src="assets/demo.mp4" type="video/mp4">
+      <img src="assets/demo.gif" alt="ZUNO spots a copied Instagram link, fetches the video, saves it, and shows it in the Library.">
+    </video>
     <div class="steps">
-      <div class="card reveal"><h3>Copy a link</h3><p>In Instagram, X or Facebook, tap Share → Copy link. Or tap Share → ZUNO to skip the next step.</p></div>
+      <div class="card reveal"><h3>Copy a link</h3><p>In Instagram, TikTok, X or Facebook, tap Share → Copy link. Or tap Share → ZUNO to skip the next step.</p></div>
       <div class="card reveal"><h3>Open ZUNO</h3><p>It spots the copied link and offers to fetch it. Preview it, then choose the quality or audio only.</p></div>
       <div class="card reveal"><h3>Tap Download</h3><p>Done. Find it in your gallery under ZUNO, or in the app's Library.</p></div>
     </div>
@@ -341,10 +348,10 @@
     <h2>Designed to feel effortless</h2>
     <p class="sub">Illustrations of the app's screens. The pictures in them are placeholders.</p>
     <div class="shots">
-      <figure><img src="assets/mockup-home.svg" alt="Home screen" loading="lazy"><figcaption>Home: paste, preview, save</figcaption></figure>
-      <figure><img src="assets/mockup-status.svg" alt="Status screen" loading="lazy"><figcaption>Status: WhatsApp and Business</figcaption></figure>
-      <figure><img src="assets/mockup-library.svg" alt="Library screen" loading="lazy"><figcaption>Library: everything you've saved</figcaption></figure>
-      <figure><img src="assets/mockup-settings.svg" alt="Settings screen" loading="lazy"><figcaption>Settings: updates and quality</figcaption></figure>
+      <figure><img src="assets/mockup-home.webp" alt="Home screen" loading="lazy"><figcaption>Home: paste, preview, save</figcaption></figure>
+      <figure><img src="assets/mockup-status.webp" alt="Status screen" loading="lazy"><figcaption>Status: WhatsApp and Business</figcaption></figure>
+      <figure><img src="assets/mockup-library.webp" alt="Library screen" loading="lazy"><figcaption>Library: everything you've saved</figcaption></figure>
+      <figure><img src="assets/mockup-settings.webp" alt="Settings screen" loading="lazy"><figcaption>Settings: updates and quality</figcaption></figure>
     </div>
   </section>
 
@@ -389,7 +396,7 @@
 <footer>
   <div class="wrap row">
     <div>
-      <a class="brand" href="#"><img src="assets/logo.svg" alt="" style="width:28px;height:28px"><b class="grad">ZUNO</b></a>
+      <a class="brand" href="#"><img src="assets/logo.webp" alt="" style="width:28px;height:28px"><b class="grad">ZUNO</b></a>
       <p>Your media. Your way. Free and open source.</p>
     </div>
     <div>
@@ -436,15 +443,22 @@
     document.querySelectorAll(".reveal").forEach(el => el.classList.add("in"));
   }
 
+  // People who prefer less motion get a play button instead of a loop.
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const demo = document.getElementById("demo");
+    demo.autoplay = false; demo.pause(); demo.controls = true;
+  }
+
   // Zuno talks when tapped.
   const buddy = document.getElementById("buddy"), bubble = document.getElementById("bubble");
   const lines = ["Hi, I'm Zuno!", "Paste a link and I'll fetch it.", "Share to ZUNO from any app.", "Audio only? I can do that.", "Facebook too, now! ✨", "Wheee!"];
   let i = 0, t;
+  new Image().src = "assets/mascot-excited.webp"; new Image().src = "assets/mascot.webp";
   const say = (text, excited) => {
     bubble.textContent = text; bubble.classList.add("show");
-    if (excited) buddy.src = "assets/mascot-excited.svg";
+    if (excited) buddy.src = "assets/mascot-excited.webp";
     clearTimeout(t);
-    t = setTimeout(() => { bubble.classList.remove("show"); buddy.src = "assets/mascot.svg"; }, 2600);
+    t = setTimeout(() => { bubble.classList.remove("show"); buddy.src = "assets/mascot.webp"; }, 2600);
   };
   buddy.addEventListener("click", () => {
     buddy.classList.remove("hop"); void buddy.offsetWidth; buddy.classList.add("hop");

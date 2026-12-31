@@ -1,5 +1,7 @@
 package com.zuno.app.ui.screens
 
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material.icons.rounded.MusicNote
 import com.zuno.app.ui.components.Mascot
 import com.zuno.app.ui.components.Mood
@@ -113,9 +115,18 @@ fun LibraryScreen(vm: LibraryViewModel) {
     var viewing by remember { mutableStateOf<DownloadRecord?>(null) }
     var menu by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf<DownloadRecord?>(null) }
+    var kind by rememberSaveable { mutableIntStateOf(0) }
+    // Only offer the kinds there are; a filter whose last file was deleted falls back to All.
+    val kinds = listOf<Pair<String, (DownloadRecord) -> Boolean>>(
+        "All" to { true }, "Videos" to { it.isVideo }, "Photos" to { !it.isVideo && !it.isAudio }, "Audio" to { it.isAudio },
+    )
+    val offered = kinds.indices.filter { i -> i == 0 || records.any(kinds[i].second) }
+    val picked = if (kind in offered) kind else 0
+    val shown = if (picked == 0) records else records.filter(kinds[picked].second)
 
     fun delete(r: DownloadRecord) {
-        ctx.toast(if (vm.delete(r)) "Deleted" else "Removed from history")
+        ctx.toast(if (vm.delete(r)) "Deleted" else "Removed from ZUNO. The file may still be in your gallery.")
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -123,7 +134,7 @@ fun LibraryScreen(vm: LibraryViewModel) {
             "Library",
             if (records.isEmpty()) "Your saved media" else "${records.size} saved · ${formatBytes(records.sumOf { it.size })}",
         ) {
-            Mascot(if (active.isNotEmpty()) Mood.WORKING else Mood.HAPPY, 48.dp)
+            Mascot(if (active.isNotEmpty()) Mood.WORKING else Mood.HAPPY, 60.dp)
             Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, "More", tint = Z.TextDim) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = Z.SurfaceHigh) {
@@ -151,6 +162,22 @@ fun LibraryScreen(vm: LibraryViewModel) {
         if (records.isEmpty()) {
             EmptyState(Icons.Rounded.PhotoLibrary, "Nothing saved yet", "Media you download and statuses you save will appear here.", mood = Mood.SLEEPY)
         } else {
+            if (offered.size > 2) {
+                Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    offered.forEach { i ->
+                        FilterChip(
+                            selected = i == picked, onClick = { kind = i }, label = { Text(kinds[i].first) },
+                            shape = RoundedCornerShape(12.dp),
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = Z.SurfaceHigh, labelColor = Z.TextDim,
+                                selectedContainerColor = Z.Violet.copy(alpha = 0.22f), selectedLabelColor = Z.Text,
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(true, i == picked, borderColor = Z.Outline, selectedBorderColor = Z.Violet),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+            }
             AnimatedContent(tab, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "lib") { t ->
                 if (t == 0) {
                     LazyVerticalGrid(
@@ -160,7 +187,7 @@ fun LibraryScreen(vm: LibraryViewModel) {
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
-                        items(records, key = { it.id }) { r ->
+                        items(shown, key = { it.id }) { r ->
                             Box(
                                 Modifier.animateItem().aspectRatio(1f).clip(RoundedCornerShape(14.dp))
                                     .background(Z.SurfaceHigh).clickable { viewing = r },
@@ -184,8 +211,8 @@ fun LibraryScreen(vm: LibraryViewModel) {
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
-                        items(records, key = { it.id }) { r ->
-                            HistoryRow(r, onOpen = { viewing = r }, onDelete = { delete(r) }, modifier = Modifier.animateItem())
+                        items(shown, key = { it.id }) { r ->
+                            HistoryRow(r, onOpen = { viewing = r }, onDelete = { confirmDelete = r }, modifier = Modifier.animateItem())
                         }
                     }
                 }
@@ -197,8 +224,19 @@ fun LibraryScreen(vm: LibraryViewModel) {
         MediaViewer(r.uri, r.isPlayable, onDismiss = { viewing = null }) {
             ViewerAction(Icons.Rounded.Share, "Share", onClick = { ctx.shareMedia(r.uri, r.mime) })
             ViewerAction(Icons.Rounded.OpenInNew, "Open", onClick = { ctx.openMedia(r.uri, r.mime) })
-            ViewerAction(Icons.Rounded.Delete, "Delete", onClick = { delete(r); viewing = null })
+            ViewerAction(Icons.Rounded.Delete, "Delete", onClick = { viewing = null; confirmDelete = r })
         }
+    }
+
+    confirmDelete?.let { r ->
+        AlertDialog(
+            onDismissRequest = { confirmDelete = null },
+            title = { Text("Delete this file?") },
+            text = { Text("It will be removed from ZUNO and from your gallery. This can't be undone.") },
+            confirmButton = { TextButton(onClick = { delete(r); confirmDelete = null }) { Text("Delete", color = Z.Error) } },
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Cancel") } },
+            containerColor = Z.SurfaceHigh,
+        )
     }
 
     if (confirmClear) {
