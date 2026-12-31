@@ -209,7 +209,7 @@ fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -
     }
     suggestion?.let { lastSuggestion = it }
 
-    s.browserUrl?.let { TikTokBrowser(it, onResult = vm::onBrowserResult, onClose = vm::closeBrowser) }
+    s.browserUrl?.let { PostBrowser(it, onResult = vm::onBrowserResult, onError = vm::onBrowserError, onClose = vm::closeBrowser) }
 
     // Zuno reacts to what's happening and talks in a speech bubble that fades after a few seconds.
     var bubble by remember { mutableStateOf<String?>(null) }

@@ -28,16 +28,22 @@ internal fun readCapped(body: ResponseBody, cap: Long): String {
     return buf.readUtf8()
 }
 
-/** Follows redirects (short links like vm.tiktok.com) and returns the final URL. */
-internal fun finalUrl(http: OkHttpClient, url: String, ua: String): String = runCatching {
+/**
+ * Follows redirects (short links like vm.tiktok.com) and returns the final URL. Connection problems are
+ * thrown, so being offline isn't reported as a link with no post in it.
+ */
+@Throws(IOException::class)
+internal fun finalUrl(http: OkHttpClient, url: String, ua: String): String = try {
     http.newCall(Request.Builder().url(url).header("User-Agent", ua).build()).execute().use { it.request.url.toString() }
-}.getOrDefault(url)
+} catch (e: IllegalArgumentException) {
+    url
+}
 
 /**
  * Turns a pasted link into downloadable media. Tried in order:
  *  1. Direct media file (the URL itself serves video/image/audio).
  *  2. Built-in readers for public Instagram, X, Facebook, Bluesky and Pinterest posts (no server needed).
- *     TikTok usually asks for a real browser, so the UI opens the post in one and reads it from there.
+ *     TikTok and X usually want a real browser, so the UI opens the post in one and reads it from there.
  *  3. The media server set in Settings (optional; a cobalt-compatible API you host or may use).
  *  4. The page's public Open Graph tags (og:video / og:image).
  */
@@ -53,9 +59,9 @@ class Extractor(
     private val pinterest = PinterestExtractor(http)
     private val facebook = FacebookExtractor(http)
 
-    /** Reads a TikTok post from the page ZUNO's browser loaded (see [ExtractException.browserUrl]). */
-    fun tiktokFromBrowser(url: String, scope: JSONObject, cookieHeader: String?, userAgent: String): MediaInfo =
-        tiktok.fromBrowser(url, scope, cookieHeader, userAgent)
+    /** Reads an X or TikTok post from the page ZUNO's browser loaded (see [ExtractException.browserUrl]). */
+    fun fromBrowser(url: String, data: JSONObject, cookieHeader: String?, userAgent: String): MediaInfo =
+        if (Platform.detect(url) == Platform.X) x.parse(url, data) else tiktok.fromBrowser(url, data, cookieHeader, userAgent)
 
     /** Interruptible, so cancelling a fetch (Clear, a new link) also stops its network calls. */
     suspend fun resolve(url: String, quality: String): MediaInfo = runInterruptible(Dispatchers.IO) {
@@ -106,7 +112,8 @@ class Extractor(
 
         // YouTube pages only offer a thumbnail, which would look like a broken download. Instagram's page
         // image is a cropped preview, and its reader has already said why the real file isn't available.
-        val og = if (platform == Platform.YOUTUBE || platform == Platform.INSTAGRAM || nativeError?.knownVideo == true) null else try {
+        val og = if (platform == Platform.YOUTUBE || platform == Platform.INSTAGRAM ||
+            nativeError?.knownVideo == true || nativeError?.browserUrl != null)  null else try {
             viaOpenGraph(url, platform)
         } catch (e: IOException) {
             if (apiError == null && nativeError == null) throw ExtractException("Network error: couldn't open this link. Check your connection.")
@@ -294,10 +301,13 @@ class Extractor(
         }
 
         fun decodeEntities(s: String): String = s
-            .replace(Regex("&#x([0-9a-fA-F]+);")) { it.groupValues[1].toInt(16).toChar().toString() }
-            .replace(Regex("&#(\\d+);")) { it.groupValues[1].toInt().toChar().toString() }
+            .replace(Regex("&#x([0-9a-fA-F]+);")) { codePoint(it.groupValues[1].toIntOrNull(16)) ?: it.value }
+            .replace(Regex("&#(\\d+);")) { codePoint(it.groupValues[1].toIntOrNull()) ?: it.value }
             .replace("&quot;", "\"").replace("&apos;", "'").replace("&lt;", "<").replace("&gt;", ">")
             .replace("&amp;", "&")
+
+        /** Emoji and other characters above U+FFFF need two chars, so a plain toChar() garbles them. */
+        private fun codePoint(n: Int?): String? = n?.takeIf(Character::isValidCodePoint)?.let { String(Character.toChars(it)) }
 
         fun typeFromMime(mime: String): MediaType? = when {
             mime.startsWith("video/") -> MediaType.VIDEO

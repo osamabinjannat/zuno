@@ -136,7 +136,10 @@ class Downloader(
                     val m = pickMime(body.contentType()?.let { "${it.type}/${it.subtype}" }, item)
                     update(task.id) { it.copy(mime = m) }
                     var written = 0L
-                    val uri = saver.save(fileName(info.platform, m), m) { out -> written = copyWithProgress(body, out, task.id, job) }
+                    val uri = saver.save(fileName(info.platform, m), m) { out ->
+                        written = copyWithProgress(body, out, task.id, job)
+                        if (written == 0L) throw IOException("The site sent an empty file. Try again.")
+                    }
                     Triple(uri, m, written)
                 }
             }

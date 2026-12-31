@@ -6,7 +6,11 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
 import java.math.BigInteger
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import kotlin.random.Random
 
 /**
@@ -53,12 +57,23 @@ class InstagramExtractor(
             return parsed.info
         }
 
+        // Remembers whether any source answered, so being offline isn't reported as a private post.
+        var reached = false
+        var offline: IOException? = null
+        fun <T> source(read: () -> T?): T? = try {
+            read().also { reached = true }
+        } catch (e: Exception) {
+            if (e is UnknownHostException || e is ConnectException || e is SocketTimeoutException) offline = e as IOException else reached = true
+            null
+        }
+
         // Full-size sources first. The embed page now often carries only small previews.
-        attempt(runCatching { queryLoggedOut(code) }.getOrNull())?.let { return it }
-        attempt(runCatching { fetchPostPage(code) }.getOrNull())?.let { return it }
-        val embed = runCatching { fetchEmbed(code) }.getOrNull()
+        attempt(source { queryLoggedOut(code) })?.let { return it }
+        attempt(source { fetchPostPage(code) })?.let { return it }
+        val embed = source { fetchEmbed(code) }
         attempt(embed?.let { parseEmbedContext(it) })?.let { return it }
-        attempt(runCatching { queryGraphQL(code, embed.orEmpty()) }.getOrNull())?.let { return it }
+        attempt(source { queryGraphQL(code, embed.orEmpty()) })?.let { return it }
+        if (!reached) offline?.let { throw it }
         embed?.let { parseEmbedLoose(url, it, allowPhoto = !sawVideo && !embedLooksLikeVideo(it)) }?.let { return it }
 
         if (sawVideo || embed?.let(::embedLooksLikeVideo) == true) {

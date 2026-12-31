@@ -109,7 +109,8 @@ class Updater(private val context: Context, private val http: OkHttpClient, priv
                         var lastPct = -1
                         while (isActive) {
                             val n = input.read(buf)
-                            if (n < 0) break
+                            // Cancelled while waiting for data: don't bring the dismissed dialog back.
+                            if (n < 0 || !isActive) break
                             out.write(buf, 0, n)
                             done += n
                             val pct = if (total > 0) (done * 100 / total).toInt() else 0

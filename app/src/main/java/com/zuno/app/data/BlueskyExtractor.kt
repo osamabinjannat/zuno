@@ -51,7 +51,7 @@ class BlueskyExtractor(private val http: OkHttpClient) {
     }
 
     /** Images, video, or both (a quote post with media), from the post's embed view and record. */
-    private fun media(view: JSONObject?, record: JSONObject?, did: String): List<MediaItem> {
+    internal fun media(view: JSONObject?, record: JSONObject?, did: String): List<MediaItem> {
         view ?: return emptyList()
         val type = view.optString("\$type")
         return when {
@@ -61,6 +61,15 @@ class BlueskyExtractor(private val http: OkHttpClient) {
                     val img = images.optJSONObject(i) ?: return@mapNotNull null
                     val full = img.optString("fullsize").ifBlank { null } ?: return@mapNotNull null
                     MediaItem(full, MediaType.IMAGE, img.optString("thumb").ifBlank { full })
+                }
+            }
+            // Posts with up to 10 photos.
+            type.startsWith("app.bsky.embed.gallery") -> {
+                val photos = view.optJSONArray("items") ?: return emptyList()
+                (0 until photos.length()).mapNotNull { i ->
+                    val photo = photos.optJSONObject(i) ?: return@mapNotNull null
+                    val full = photo.optString("fullsize").ifBlank { null } ?: return@mapNotNull null
+                    MediaItem(full, MediaType.IMAGE, photo.optString("thumbnail").ifBlank { full })
                 }
             }
             type.startsWith("app.bsky.embed.video") -> {

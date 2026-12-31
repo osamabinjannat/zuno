@@ -62,7 +62,8 @@ enum class Platform(val label: String, val short: String, val color: Long) {
 
         /**
          * A comparable key for "the same post": ignores tracking parameters, www/m., letter case in the
-         * host, a trailing slash, twitter.com vs x.com, and Instagram's /reel/ vs /p/ for the same code.
+         * host, a trailing slash, twitter.com vs x.com, Instagram's /reel/ vs /p/ for the same code, and the
+         * username in TikTok links.
          */
         fun sourceKey(raw: String): String {
             val url = raw.trim().let { if ("://" in it) it else "https://$it" }
@@ -74,6 +75,7 @@ enum class Platform(val label: String, val short: String, val color: Long) {
             if (host == "instagram.com") {
                 Regex("^(?:/[A-Za-z0-9_.]+)?/(?:p|reels?|tv)/([A-Za-z0-9_-]+)").find(path)?.let { path = "/p/" + it.groupValues[1] }
             }
+            if (host == "tiktok.com") Regex("/(?:video|photo|v)/(\\d+)").find(path)?.let { path = "/video/" + it.groupValues[1] }
             if (host == "x.com") Regex("^/[^/]+/status/(\\d+)").find(path)?.let { path = "/status/" + it.groupValues[1] }
             val query = uri.rawQuery?.split('&')
                 ?.filter { it.substringBefore('=') in KEEP_QUERY }?.sorted()?.joinToString("&").orEmpty()

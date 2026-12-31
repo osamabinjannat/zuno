@@ -80,7 +80,8 @@ class MediaSaver(private val context: Context) {
     /** Deletes a file ZUNO saved. Returns false if the system refuses (e.g. file no longer ours). */
     fun delete(uri: Uri): Boolean = try {
         context.contentResolver.delete(uri, null, null) > 0
-    } catch (e: SecurityException) {
+    } catch (e: Exception) {
+        // SecurityException, or IllegalArgumentException for an address the gallery doesn't know.
         false
     }
 }
