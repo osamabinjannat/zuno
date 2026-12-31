@@ -48,6 +48,8 @@ class ExtractException(
     val definitive: Boolean = false,
     /** The post is known to be a video: never fall back to its cover picture. */
     val knownVideo: Boolean = false,
+    /** The site wants a real browser: opening this page in ZUNO's browser may get the post. */
+    val browserUrl: String? = null,
 ) : Exception(message)
 
 data class DownloadRecord(

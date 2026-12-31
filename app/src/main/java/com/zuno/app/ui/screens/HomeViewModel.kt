@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 
 
 data class HomeState(
@@ -32,6 +33,8 @@ data class HomeState(
     val info: MediaInfo? = null,
     val error: String? = null,
     val errorNeedsSetup: Boolean = false,
+    /** A page to open in ZUNO's browser, for sites that only answer real browsers. */
+    val browserUrl: String? = null,
     val quality: String = "1080",
     val selected: Set<Int> = emptySet(),
     val previewIndex: Int = 0,
@@ -60,6 +63,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                 links = links,
                 platform = if (url == null || links.size > 1) Platform.UNKNOWN else Platform.detect(url),
                 error = null,
+                // A page opened for the previous link must not be read as this one.
+                browserUrl = null,
                 info = it.info?.takeIf { info -> info.sourceUrl == url },
                 // A size picked for one post doesn't carry over to the next link.
                 quality = if (it.info != null && it.info.sourceUrl != url) defaultQuality() else it.quality,
@@ -83,12 +88,29 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ExtractException) {
-                _state.update { it.copy(loading = false, info = null, error = e.message, errorNeedsSetup = e.needsSetup) }
+                _state.update {
+                    if (e.browserUrl != null) it.copy(loading = false, info = null, browserUrl = e.browserUrl)
+                    else it.copy(loading = false, info = null, error = e.message, errorNeedsSetup = e.needsSetup)
+                }
             } catch (e: Exception) {
                 _state.update { it.copy(loading = false, info = null, error = describeError(e), errorNeedsSetup = false) }
             }
         }
     }
+
+    /** The browser loaded the post: [detail] is its data as JSON. */
+    fun onBrowserResult(detail: String, cookieHeader: String?, userAgent: String) {
+        val url = Platform.extractUrl(_state.value.input.trim()) ?: return closeBrowser()
+        try {
+            val info = c.extractor.tiktokFromBrowser(url, JSONObject(detail), cookieHeader, userAgent)
+            _state.update { it.copy(browserUrl = null, info = info, error = null, selected = info.items.indices.toSet(), previewIndex = 0) }
+        } catch (e: Exception) {
+            val message = (e as? ExtractException)?.message ?: "Couldn't read this TikTok. Check for a ZUNO update in Settings."
+            _state.update { it.copy(browserUrl = null, info = null, error = message, errorNeedsSetup = false) }
+        }
+    }
+
+    fun closeBrowser() = _state.update { it.copy(browserUrl = null) }
 
     private fun defaultQuality() = c.settings.state.value.quality
 
