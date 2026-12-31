@@ -119,7 +119,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch {
-            c.batch.state.collect { b -> _state.update { it.copy(batch = b.items, batchRunning = b.running) } }
+            c.batch.state.collect { b -> _state.update { it.copy(batch = b.items, batchRunning = b.busy) } }
         }
         // Follow the default quality when it's changed in Settings.
         viewModelScope.launch {
@@ -158,6 +158,9 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun clearBatch() = c.batch.clear()
+    fun onBatchBrowserResult(url: String, detail: String, cookieHeader: String?, userAgent: String) = c.batch.onBrowserResult(url, detail, cookieHeader, userAgent)
+    fun onBatchBrowserError(url: String, message: String) = c.batch.onBrowserError(url, message)
+    fun skipBatchBrowser() = c.batch.skipBrowser()
 
     /** Fetches one queued link on its own, as if it had just been pasted. */
     fun openFromBatch(url: String) {

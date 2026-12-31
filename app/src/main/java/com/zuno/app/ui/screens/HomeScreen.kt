@@ -1,5 +1,6 @@
 package com.zuno.app.ui.screens
 
+import androidx.compose.runtime.key
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.ui.layout.onSizeChanged
@@ -227,6 +228,17 @@ fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -
     suggestion?.let { lastSuggestion = it }
 
     s.browserUrl?.let { PostBrowser(it, onResult = vm::onBrowserResult, onError = vm::onBrowserError, onClose = vm::closeBrowser) }
+    // X and TikTok links from a pasted list, one after another.
+    if (s.browserUrl == null) s.batch.firstOrNull { it.status == BatchStatus.BROWSER }?.let { b ->
+        key(b.url) {
+            PostBrowser(
+                b.browserUrl.orEmpty(),
+                onResult = { detail, cookies, ua -> vm.onBatchBrowserResult(b.url, detail, cookies, ua) },
+                onError = { vm.onBatchBrowserError(b.url, it) },
+                onClose = vm::skipBatchBrowser,
+            )
+        }
+    }
 
     // Zuno reacts to what's happening and talks in a speech bubble that fades after a few seconds.
     var bubble by remember { mutableStateOf<String?>(null) }
@@ -311,6 +323,8 @@ fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -
     // Keep the last value so exit animations still have content to draw.
     var lastInfo by remember { mutableStateOf<MediaInfo?>(null) }
     if (s.info != null) lastInfo = s.info
+    var lastFound by remember { mutableStateOf(s) }
+    if (s.info != null) lastFound = s
     var lastError by remember { mutableStateOf("") }
     if (s.error != null) lastError = s.error!!
 
@@ -370,7 +384,7 @@ fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -
                 lastInfo?.let { info ->
                   Box(Modifier.padding(top = 16.dp)) {
                     ResultCard(
-                        info = info, state = s,
+                        info = info, state = if (s.info != null) s else lastFound,
                         onQuality = vm::setQuality, onToggle = vm::toggle, onToggleAll = vm::toggleAll, onPreview = vm::preview, onAudioOnly = vm::setAudioOnly, onVariant = vm::pickVariant,
                         onDownload = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -937,6 +951,7 @@ private fun BatchCard(items: List<BatchItem>, running: Boolean, onClear: () -> U
                         when (b.status) {
                             BatchStatus.WAITING -> "Waiting"
                             BatchStatus.FETCHING -> "Fetching…"
+                            BatchStatus.BROWSER -> "Opening in ZUNO's browser…"
                             else -> b.message.orEmpty()
                         },
                         style = MaterialTheme.typography.bodySmall,
@@ -946,7 +961,7 @@ private fun BatchCard(items: List<BatchItem>, running: Boolean, onClear: () -> U
                 }
                 Spacer(Modifier.width(8.dp))
                 when (b.status) {
-                    BatchStatus.FETCHING -> CircularProgressIndicator(Modifier.size(18.dp), color = Z.Violet, strokeWidth = 2.dp)
+                    BatchStatus.FETCHING, BatchStatus.BROWSER -> CircularProgressIndicator(Modifier.size(18.dp), color = Z.Violet, strokeWidth = 2.dp)
                     BatchStatus.QUEUED -> Icon(Icons.Rounded.CheckCircle, "Queued", tint = Z.Mint, modifier = Modifier.size(20.dp))
                     // One link at a time can use ZUNO's browser, which X and TikTok need.
                     BatchStatus.FAILED -> if (running) Icon(Icons.Rounded.ErrorOutline, "Failed", tint = Z.Error, modifier = Modifier.size(20.dp))

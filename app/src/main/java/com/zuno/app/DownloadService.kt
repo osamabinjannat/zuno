@@ -21,6 +21,7 @@ import com.zuno.app.data.TaskState
 import com.zuno.app.ui.components.formatBytes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -33,14 +34,17 @@ import kotlinx.coroutines.launch
 class DownloadService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var started = false
+    private var watcher: Job? = null
+    private var lastStartId = 0
     /** Tasks that had already ended before this run began; everything else belongs to this run. */
     private val before = mutableSetOf<String>()
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStartId = startId
         val downloader = container.downloader
-        if (intent?.action == ACTION_CANCEL_ALL) downloader.cancelAll()
+        if (intent?.action == ACTION_CANCEL_ALL) cancelEverything()
         if (!started) {
             started = true
             createChannels(this)
@@ -50,7 +54,8 @@ class DownloadService : Service() {
                 this, PROGRESS_ID, progressNotification(active),
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0,
             )
-            scope.launch {
+            watcher?.cancel()
+            watcher = scope.launch {
                 // Stays in the foreground while a pasted list is still being fetched, too.
                 combine(downloader.tasks, container.batch.state) { t, b -> t to b.running }.collect { (tasks, batching) ->
                     val running = tasks.filter { it.active }
@@ -74,12 +79,20 @@ class DownloadService : Service() {
         if (done + failed > 0) notifySafely(SUMMARY_ID, summaryNotification(done, failed, mine))
         before += tasks.map { it.id }
         started = false
-        stopSelf()
+        // With the id, a download that was started just now keeps the service: a plain stopSelf() would
+        // end it before it could show its notification, which Android answers with a crash.
+        stopSelf(lastStartId)
+        watcher?.cancel()
+    }
+
+    private fun cancelEverything() {
+        container.batch.stop()
+        container.downloader.cancelAll()
     }
 
     /** Android 15 limits data-sync services to 6 hours a day; stopping on time avoids a crash. */
     override fun onTimeout(startId: Int, fgsType: Int) {
-        container.downloader.cancelAll()
+        cancelEverything()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         started = false
         stopSelf()
