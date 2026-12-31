@@ -200,14 +200,16 @@ fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -
         if (!desc.hasMimeType("text/*")) return@LaunchedEffect
         val text = runCatching { cm.primaryClip?.getItemAt(0)?.coerceToText(ctx)?.toString() }.getOrNull() ?: return@LaunchedEffect
         val url = Platform.extractUrl(text) ?: return@LaunchedEffect
-        val needsServer = setOf(Platform.TIKTOK, Platform.YOUTUBE, Platform.REDDIT, Platform.SNAPCHAT)
+        val needsServer = setOf(Platform.YOUTUBE, Platform.REDDIT, Platform.SNAPCHAT)
         val hasServer = ctx.container.settings.state.value.apiUrl.isNotBlank()
         val detected = Platform.detect(url)
-        val supported = detected in setOf(Platform.INSTAGRAM, Platform.X, Platform.FACEBOOK, Platform.PINTEREST, Platform.BLUESKY) ||
+        val supported = detected in setOf(Platform.INSTAGRAM, Platform.TIKTOK, Platform.X, Platform.FACEBOOK, Platform.PINTEREST, Platform.BLUESKY) ||
             (detected in needsServer && hasServer)
         if (supported && url != Platform.extractUrl(vm.state.value.input)) suggestion = url
     }
     suggestion?.let { lastSuggestion = it }
+
+    s.browserUrl?.let { TikTokBrowser(it, onResult = vm::onBrowserResult, onClose = vm::closeBrowser) }
 
     // Zuno reacts to what's happening and talks in a speech bubble that fades after a few seconds.
     var bubble by remember { mutableStateOf<String?>(null) }
@@ -543,7 +545,7 @@ private fun InputCard(state: HomeState, onInput: (String) -> Unit, onPaste: () -
     )
     ZCard {
         Text("Paste a link", style = MaterialTheme.typography.titleMedium, color = Z.Text)
-        Text("Instagram, X, Facebook, Pinterest, Bluesky, or any direct media link", style = MaterialTheme.typography.bodySmall, color = Z.TextDim)
+        Text("Instagram, TikTok, X, Facebook, Pinterest, Bluesky, or any direct media link", style = MaterialTheme.typography.bodySmall, color = Z.TextDim)
         Spacer(Modifier.height(14.dp))
         Row(
             Modifier
@@ -614,7 +616,7 @@ private fun InputCard(state: HomeState, onInput: (String) -> Unit, onPaste: () -
 
 @Composable
 private fun PlatformStrip(detected: Platform) {
-    // TikTok, YouTube, Reddit and Snapchat only work with a media server (Settings > Advanced), so they're
+    // YouTube, Reddit and Snapchat only work with a media server (Settings > Advanced), so they're
     // shown only once one is set up.
     val hasServer by LocalContext.current.container.settings.state.collectAsStateWithLifecycle()
     val strip = if (hasServer.apiUrl.isNotBlank()) STRIP_ALL else STRIP
@@ -653,7 +655,7 @@ private fun PlatformStrip(detected: Platform) {
 }
 
 private val STRIP = listOf(
-    Platform.INSTAGRAM, Platform.X, Platform.FACEBOOK,
+    Platform.INSTAGRAM, Platform.TIKTOK, Platform.X, Platform.FACEBOOK,
     Platform.PINTEREST, Platform.BLUESKY, Platform.WHATSAPP,
 )
 private val STRIP_ALL = listOf(

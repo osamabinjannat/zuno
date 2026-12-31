@@ -22,6 +22,17 @@ class MemoryCookieJar : CookieJar {
         return store.values.filter { it.matches(url) }
     }
 
+    /** Adds cookies from a browser's "a=1; b=2" string, replacing same-named ones already held for [domain]. */
+    fun importHeader(domain: String, header: String) {
+        header.split(';').forEach { part ->
+            val name = part.substringBefore('=').trim()
+            val value = part.substringAfter('=', "").trim()
+            if (name.isEmpty()) return@forEach
+            val cookie = runCatching { Cookie.Builder().domain(domain).path("/").name(name).value(value).build() }.getOrNull() ?: return@forEach
+            store["$domain|/|$name"] = cookie
+        }
+    }
+
     fun headerFor(url: HttpUrl): String? =
         loadForRequest(url).takeIf { it.isNotEmpty() }?.joinToString("; ") { "${it.name}=${it.value}" }
 

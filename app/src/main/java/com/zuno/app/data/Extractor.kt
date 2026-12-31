@@ -37,7 +37,7 @@ internal fun finalUrl(http: OkHttpClient, url: String, ua: String): String = run
  * Turns a pasted link into downloadable media. Tried in order:
  *  1. Direct media file (the URL itself serves video/image/audio).
  *  2. Built-in readers for public Instagram, X, Facebook, Bluesky and Pinterest posts (no server needed).
- *     TikTok is tried too, but it usually answers apps with a browser check.
+ *     TikTok usually asks for a real browser, so the UI opens the post in one and reads it from there.
  *  3. The media server set in Settings (optional; a cobalt-compatible API you host or may use).
  *  4. The page's public Open Graph tags (og:video / og:image).
  */
@@ -52,6 +52,10 @@ class Extractor(
     private val bluesky = BlueskyExtractor(http)
     private val pinterest = PinterestExtractor(http)
     private val facebook = FacebookExtractor(http)
+
+    /** Reads a TikTok post from the page ZUNO's browser loaded (see [ExtractException.browserUrl]). */
+    fun tiktokFromBrowser(url: String, scope: JSONObject, cookieHeader: String?, userAgent: String): MediaInfo =
+        tiktok.fromBrowser(url, scope, cookieHeader, userAgent)
 
     /** Interruptible, so cancelling a fetch (Clear, a new link) also stops its network calls. */
     suspend fun resolve(url: String, quality: String): MediaInfo = runInterruptible(Dispatchers.IO) {
