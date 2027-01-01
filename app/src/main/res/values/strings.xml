@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">ZUNO</string>
+    <string name="tile_label">Save link</string>
 </resources>

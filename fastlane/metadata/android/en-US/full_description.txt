@@ -1,0 +1,25 @@
+ZUNO saves videos, photos and sound from public posts to your gallery. Paste a link, or share a post to ZUNO, then tap Download.
+
+<b>Where it works</b>
+<ul>
+<li>Instagram: public posts, reels and carousels</li>
+<li>TikTok: public videos and photo slideshows</li>
+<li>X: photos, videos and GIFs</li>
+<li>Facebook: public videos and reels</li>
+<li>Pinterest: full-size images and video pins</li>
+<li>Bluesky: full-size photos and original videos</li>
+<li>WhatsApp: statuses you've already viewed</li>
+</ul>
+
+<b>What it does</b>
+<ul>
+<li>Shows the post first, so you can choose the quality or the photos you want</li>
+<li>Works through a whole list of links</li>
+<li>Keeps only the sound, if that's all you need</li>
+<li>Carries on with a download after the connection drops</li>
+<li>Searches, shares and deletes your saves in the Library</li>
+</ul>
+
+There are no accounts, ads or tracking, and no ZUNO server. ZUNO can't save private posts and doesn't get around logins or DRM.
+
+Only save things you own or have permission to use. ZUNO isn't affiliated with any of these platforms.

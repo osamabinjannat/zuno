@@ -5,6 +5,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import android.net.Uri
 import android.os.SystemClock
 import android.webkit.MimeTypeMap
 import kotlinx.coroutines.CancellationException
@@ -19,11 +20,8 @@ import kotlinx.coroutines.launch
 import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.ResponseBody
 import java.io.File
-import java.io.FileOutputStream
 import java.io.IOException
-import java.io.OutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -52,6 +50,12 @@ class Downloader(
     private val requests = ConcurrentHashMap<String, Order>()
     /** At most three files at once, so big carousels don't flood the connection or get throttled. */
     private val slots = Semaphore(3)
+    private val fetcher = ResumableDownload(http)
+
+    init {
+        // Pieces left behind if Android closed ZUNO in the middle of a download.
+        cacheDir.listFiles { f -> f.name.startsWith("zuno_") }?.forEach { it.delete() }
+    }
 
     /** Queues one item. With [audioOnly], a video's sound is saved as an M4A file instead. */
     fun enqueue(info: MediaInfo, item: MediaItem, index: Int, audioOnly: Boolean = false): String {
@@ -59,18 +63,18 @@ class Downloader(
         val asAudio = audioOnly && item.type == MediaType.VIDEO
         val base = info.title?.trim()?.take(80)?.ifBlank { null } ?: "${info.platform.label} ${item.type.label.lowercase()}"
         val title = (if (info.items.size > 1) "$base · ${index + 1}" else base) + if (asAudio) " (audio)" else ""
-        val task = DownloadTask(id, title, info.platform, if (asAudio) MediaType.AUDIO else item.type, item.thumb ?: info.thumbnail)
-        start(task, Order(info, item, asAudio)) { listOf(task) + it }
+        val task = DownloadTask(id, title, info.platform, if (asAudio) MediaType.AUDIO else item.type, item.thumb ?: info.thumbnail, sourceUrl = info.sourceUrl)
+        start(task, Order(info, item, asAudio, Partial(File(cacheDir, "zuno_$id.part")))) { listOf(task) + it }
         return id
     }
 
-    /** Runs a failed or cancelled download again, in the same place in the list. */
+    /** Runs a failed or cancelled download again, in the same place in the list, carrying on from what it already has. */
     fun retry(id: String) {
         val order = requests[id] ?: return
         val old = _tasks.value.firstOrNull { it.id == id && !it.active } ?: return
         requests.remove(id)
         // A new id, so whatever is left of the first attempt can't touch this one.
-        val task = DownloadTask(UUID.randomUUID().toString(), old.title, old.platform, old.type, old.thumb)
+        val task = DownloadTask(UUID.randomUUID().toString(), old.title, old.platform, old.type, old.thumb, sourceUrl = old.sourceUrl)
         start(task, order) { list -> list.map { if (it.id == id) task else it } }
     }
 
@@ -78,7 +82,13 @@ class Downloader(
         val id = task.id
         requests[id] = order
         _tasks.update(place)
-        val job = scope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) { slots.withPermit { execute(task, order.info, order.item, order.asAudio) } }
+        val previous = order.job
+        val job = scope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
+            // Two attempts must never write to the same piece at once.
+            previous?.join()
+            slots.withPermit { execute(task, order) }
+        }
+        order.job = job
         jobs[id] = job
         job.start()
         runCatching { onWork() }
@@ -104,16 +114,19 @@ class Downloader(
 
     private fun forget() {
         val listed = _tasks.value.map { it.id }.toSet()
-        requests.keys.filter { it !in listed }.forEach { requests.remove(it) }
+        requests.keys.filter { it !in listed }.forEach { requests.remove(it)?.part?.file?.delete() }
     }
 
-    private class Order(val info: MediaInfo, val item: MediaItem, val asAudio: Boolean)
+    private data class Order(val info: MediaInfo, val item: MediaItem, val asAudio: Boolean, val part: Partial) {
+        @Volatile var job: Job? = null
+    }
 
     private fun update(id: String, f: (DownloadTask) -> DownloadTask) {
         _tasks.update { list -> list.map { if (it.id == id) f(it) else it } }
     }
 
-    private suspend fun execute(task: DownloadTask, info: MediaInfo, item: MediaItem, asAudio: Boolean) {
+    private suspend fun execute(task: DownloadTask, order: Order) {
+        val (info, item, asAudio, part) = order
         val job = coroutineContext[Job]
         update(task.id) { if (it.state == TaskState.QUEUED) it.copy(state = TaskState.RUNNING) else it }
         try {
@@ -130,46 +143,36 @@ class Downloader(
             }
             val rb = Request.Builder().url(item.url).header("User-Agent", BROWSER_UA)
             item.headers.forEach { (k, v) -> rb.header(k, v) }
-            val call = http.newCall(rb.build())
-            calls[task.id] = call
-            val (uri, mime, written) = call.execute().use { resp ->
-                if (!resp.isSuccessful) throw IOException(httpMessage(resp.code))
-                val body = resp.body ?: throw IOException("The site sent an empty file. Try again.")
-                // A login, consent or expired-link page must not be saved as a video or photo.
-                val ct = body.contentType()?.let { "${it.type}/${it.subtype}" }?.lowercase()
-                if (ct != null && (ct.startsWith("text/") || ct.contains("json") || ct.contains("xml"))) {
-                    throw IOException("The site sent a web page instead of the file. The link may have expired: fetch it again and retry.")
-                }
-                if (body.contentLength() == 0L) throw IOException("The site sent an empty file. Try again.")
-                val total = body.contentLength().takeIf { it > 0 }
-                    ?: resp.header("Estimated-Content-Length")?.toLongOrNull() ?: -1L
-                update(task.id) { it.copy(total = total) }
-
-                if (asAudio) {
-                    val video = File(cacheDir, "zuno_${task.id}.mp4")
-                    val audio = File(cacheDir, "zuno_${task.id}.m4a")
-                    try {
-                        FileOutputStream(video).use { copyWithProgress(body, it, task.id, job) }
-                        update(task.id) { it.copy(note = "Extracting audio…") }
-                        AudioExtractor.extract(video, audio)
-                        val m = "audio/mp4"
-                        val uri = saver.save(fileName(info.platform, m), m) { out -> audio.inputStream().use { it.copyTo(out) } }
-                        Triple(uri, m, audio.length())
-                    } finally {
-                        video.delete()
-                        audio.delete()
+            var lastEmit = 0L
+            fetcher.fetch(
+                rb.build(), part,
+                onCall = { calls[task.id] = it },
+                onWaiting = { waiting -> update(task.id) { it.copy(note = if (waiting) "Connection lost. Carrying on soon…" else null) } },
+                onProgress = { bytes, total ->
+                    // About eight times a second is plenty.
+                    val now = SystemClock.uptimeMillis()
+                    if (now - lastEmit > 120) {
+                        lastEmit = now
+                        update(task.id) { it.copy(bytes = bytes, total = total) }
                     }
-                } else {
-                    val m = pickMime(body.contentType()?.let { "${it.type}/${it.subtype}" }, item)
-                    update(task.id) { it.copy(mime = m) }
-                    var written = 0L
-                    val uri = saver.save(fileName(info.platform, m), m) { out ->
-                        written = copyWithProgress(body, out, task.id, job)
-                        if (written == 0L) throw IOException("The site sent an empty file. Try again.")
-                    }
-                    Triple(uri, m, written)
+                },
+            )
+            if (job?.isActive == false) throw CancellationException()
+            val (uri, mime, written) = if (asAudio) {
+                val audio = File(cacheDir, "zuno_${task.id}.m4a")
+                try {
+                    update(task.id) { it.copy(note = "Extracting audio…") }
+                    AudioExtractor.extract(part.file, audio)
+                    Triple(save(audio, info.platform, "audio/mp4", job), "audio/mp4", audio.length())
+                } finally {
+                    audio.delete()
                 }
+            } else {
+                val m = pickMime(part.contentType, item)
+                update(task.id) { it.copy(mime = m, note = "Saving to your gallery…") }
+                Triple(save(part.file, info.platform, m, job), m, part.file.length())
             }
+            part.file.delete()
             history.add(
                 DownloadRecord(
                     id = task.id, sourceUrl = info.sourceUrl, platform = info.platform, title = task.title,
@@ -182,7 +185,7 @@ class Downloader(
         } catch (e: Exception) {
             update(task.id) {
                 if (it.state == TaskState.CANCELLED) it
-                else it.copy(state = TaskState.FAILED, error = describeError(e), note = null)
+                else it.copy(state = TaskState.FAILED, error = describeError(e), note = null, canReport = ProblemReport.worthIt(e))
             }
         } finally {
             calls.remove(task.id)
@@ -190,34 +193,16 @@ class Downloader(
         }
     }
 
-    /** Copies the response into [out], publishing progress about eight times a second. */
-    private fun copyWithProgress(body: ResponseBody, out: OutputStream, id: String, job: Job?): Long {
-        val input = body.byteStream()
-        val buf = ByteArray(64 * 1024)
-        var written = 0L
-        var lastEmit = 0L
-        while (true) {
-            if (job?.isActive == false) throw CancellationException()
-            val n = input.read(buf)
-            if (n < 0) break
-            out.write(buf, 0, n)
-            written += n
-            val now = SystemClock.uptimeMillis()
-            if (now - lastEmit > 120) {
-                lastEmit = now
-                val w = written
-                update(id) { it.copy(bytes = w) }
+    private fun save(file: File, platform: Platform, mime: String, job: Job?): Uri = saver.save(fileName(platform, mime), mime) { out ->
+        file.inputStream().use { input ->
+            val buf = ByteArray(256 * 1024)
+            while (true) {
+                if (job?.isActive == false) throw CancellationException()
+                val n = input.read(buf)
+                if (n < 0) break
+                out.write(buf, 0, n)
             }
         }
-        return written
-    }
-
-    private fun httpMessage(code: Int) = when (code) {
-        401, 403 -> "HTTP $code: the site refused the download. The link may have expired: fetch it again and retry."
-        404, 410 -> "HTTP $code: the file is no longer there. It may have been deleted."
-        429 -> "HTTP 429: the site is limiting requests. Wait a few minutes and try again."
-        in 500..599 -> "HTTP $code: the site is having problems. Try again later."
-        else -> "HTTP $code: the download failed. Try again."
     }
 
     private fun pickMime(contentType: String?, item: MediaItem): String {

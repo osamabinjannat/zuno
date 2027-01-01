@@ -19,8 +19,25 @@ android {
         applicationId = "com.zuno.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 20
-        versionName = "1.7.1"
+        versionCode = 21
+        versionName = "1.8.0"
+    }
+
+    flavorDimensions += "store"
+    productFlavors {
+        // The APK on GitHub Releases, which offers its own updates.
+        create("github") {
+            dimension = "store"
+            isDefault = true
+            buildConfigField("boolean", "SELF_UPDATE", "true")
+        }
+        // For F-Droid, which delivers updates itself and signs with its own key. Its own ID, so it can
+        // sit next to the GitHub version.
+        create("fdroid") {
+            dimension = "store"
+            applicationId = "io.github.osamabinjannat.zuno"
+            buildConfigField("boolean", "SELF_UPDATE", "false")
+        }
     }
 
     signingConfigs {

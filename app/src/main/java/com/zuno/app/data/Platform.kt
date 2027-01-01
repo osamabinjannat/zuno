@@ -58,7 +58,8 @@ enum class Platform(val label: String, val short: String, val color: Long) {
             }
         }
 
-        private val KEEP_QUERY = setOf("v", "story_fbid", "fbid", "id")
+        /** Query parameters that say which post a link is for. */
+        val KEEP_QUERY = setOf("v", "story_fbid", "fbid", "id")
 
         /**
          * A comparable key for "the same post": ignores tracking parameters, www/m., letter case in the

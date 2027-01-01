@@ -23,7 +23,7 @@ fun describeError(e: Throwable): String {
         msg.contains("Permission denied", true) || e is SecurityException ->
             "ZUNO isn't allowed to save files. Allow storage access in Android settings and try again."
         e is FileNotFoundException -> "The file couldn't be found or saved. Try again."
-        msg.contains("unexpected end of stream", true) || msg.contains("reset", true) ->
+        msg.contains("unexpected end of stream", true) || msg.contains("reset", true) || msg.contains("connection abort", true) || msg.contains("closed", true) ->
             "The download was interrupted. Try again."
         e is IOException && msg.startsWith("HTTP ") -> msg
         e is IOException && msg.isNotBlank() && !msg.contains("/") && msg.length < 140 -> msg

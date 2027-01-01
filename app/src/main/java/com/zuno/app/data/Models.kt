@@ -85,6 +85,9 @@ data class DownloadTask(
     val mime: String? = null,
     /** A short status shown instead of the byte count, e.g. "Extracting audio…". */
     val note: String? = null,
+    /** The post it came from, and whether a failure is worth telling ZUNO's developers about. */
+    val sourceUrl: String = "",
+    val canReport: Boolean = false,
 ) {
     val progress: Float get() = if (total > 0) (bytes.toFloat() / total).coerceIn(0f, 1f) else -1f
     val active: Boolean get() = state == TaskState.QUEUED || state == TaskState.RUNNING

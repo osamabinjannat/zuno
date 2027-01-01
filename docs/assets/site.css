@@ -80,7 +80,7 @@ p { margin: 0; text-wrap: pretty; }
 .panel .screen img { width: 100%; border-radius: 26px 26px 0 0; }
 .panel .screen img.low { margin-top: var(--up); }
 .v { background: var(--violet); color: #fff; } .p { background: var(--pink); } .a { background: var(--amber); } .l { background: var(--lilac); }
-.also { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 26px clamp(28px, 5vw, 72px); margin: clamp(44px, 6vw, 76px) 0 0; }
+.also { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 30px clamp(28px, 5vw, 72px); margin: clamp(44px, 6vw, 76px) 0 0; }
 .also dt { font-weight: 700; font-size: 19px; } .also dd { margin: 4px 0 0; color: var(--soft); font-size: 17px; }
 
 /* ---------- where it works ---------- */

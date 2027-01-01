@@ -1,5 +1,8 @@
 package com.zuno.app.ui.components
 
+import android.os.Build
+import com.zuno.app.BuildConfig
+import com.zuno.app.data.ProblemReport
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.animation.AnimatedVisibility
@@ -195,6 +198,7 @@ fun DownloadTaskRow(
     modifier: Modifier = Modifier,
     onShare: (() -> Unit)? = null,
     onRetry: (() -> Unit)? = null,
+    onReport: (() -> Unit)? = null,
 ) {
     val progress by animateFloatAsState(task.progress.coerceAtLeast(0f), label = "progress")
     val accent by animateColorAsState(
@@ -243,6 +247,12 @@ fun DownloadTaskRow(
                     TaskState.CANCELLED -> "Cancelled"
                 }
                 Text(status, style = MaterialTheme.typography.bodySmall, color = if (task.state == TaskState.FAILED) Z.Error else Z.TextDim, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (task.state == TaskState.FAILED && onReport != null) {
+                    Text(
+                        "Report a problem", style = MaterialTheme.typography.labelLarge, color = Z.Violet,
+                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onReport).padding(vertical = 8.dp),
+                    )
+                }
                 if (task.active) {
                     Spacer(Modifier.height(8.dp))
                     if (task.progress >= 0f) {
@@ -310,6 +320,30 @@ fun Context.shareMedia(uri: Uri, mime: String) {
         startActivity(Intent.createChooser(intent, "Share via"))
     } catch (e: Exception) {
         toast("Couldn't share this file")
+    }
+}
+
+/** Shares several files at once. */
+fun Context.shareAll(files: List<Pair<Uri, String>>) {
+    val kinds = files.map { it.second.substringBefore('/') }.distinct()
+    val intent = Intent(Intent.ACTION_SEND_MULTIPLE)
+        .setType(if (kinds.size == 1) "${kinds.first()}/*" else "*/*")
+        .putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(files.map { shareable(it.first) }))
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    try {
+        startActivity(Intent.createChooser(intent, "Share via"))
+    } catch (e: Exception) {
+        toast("Couldn't share these files")
+    }
+}
+
+/** Opens a filled-in report on GitHub. Nothing is sent until the person posts it there. */
+fun Context.reportProblem(link: String, error: String) {
+    val url = ProblemReport.url(link, error, BuildConfig.VERSION_NAME, Build.VERSION.RELEASE, "${Build.MANUFACTURER} ${Build.MODEL}")
+    try {
+        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    } catch (e: Exception) {
+        toast("No browser to open the report in")
     }
 }
 

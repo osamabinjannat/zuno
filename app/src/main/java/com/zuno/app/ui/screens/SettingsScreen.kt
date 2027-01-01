@@ -1,5 +1,13 @@
 package com.zuno.app.ui.screens
 
+import android.app.StatusBarManager
+import android.content.ComponentName
+import android.os.Build
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material3.TextButton
+import com.zuno.app.PasteTileService
+import com.zuno.app.R
+import android.graphics.drawable.Icon as AndroidIcon
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -97,7 +105,7 @@ fun SettingsScreen() {
         ScreenTitle("Settings", "No account needed. Everything stays on this device.")
 
         Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            ZCard {
+            if (BuildConfig.SELF_UPDATE) ZCard {
                 SectionHead(Icons.Rounded.SystemUpdate, "Updates")
                 UpdatesCardContent()
             }
@@ -120,6 +128,25 @@ fun SettingsScreen() {
                             ),
                         )
                     }
+                }
+            }
+
+            ZCard {
+                SectionHead(Icons.Rounded.Bolt, "Save link button")
+                Text(
+                    "Put a button in Android's pull-down menu. Copy a link anywhere, tap it, and ZUNO fetches the post.",
+                    style = MaterialTheme.typography.bodySmall, color = Z.TextDim,
+                )
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    TextButton(onClick = {
+                        ctx.getSystemService(StatusBarManager::class.java)?.requestAddTileService(
+                            ComponentName(ctx, PasteTileService::class.java), ctx.getString(R.string.tile_label),
+                            AndroidIcon.createWithResource(ctx, R.drawable.ic_stat_zuno), ctx.mainExecutor,
+                        ) { if (it == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED) ctx.toast("It's already there") }
+                    }) { Text("Add the button", color = Z.Pink) }
+                } else {
+                    Spacer(Modifier.height(6.dp))
+                    Text("To add it, open the pull-down menu, tap the pencil, and drag Save link up.", style = MaterialTheme.typography.bodySmall, color = Z.Text)
                 }
             }
 
