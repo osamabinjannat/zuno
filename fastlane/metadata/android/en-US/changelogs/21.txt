@@ -1,0 +1,4 @@
+• Downloads carry on after the connection drops
+• Search the Library, and share or delete several files at once
+• New "Save link" button for the pull-down menu
+• Report a problem when a save fails

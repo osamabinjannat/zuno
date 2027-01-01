@@ -17,6 +17,7 @@ import com.zuno.app.data.ExtractException
 import com.zuno.app.data.describeError
 import com.zuno.app.data.MediaInfo
 import com.zuno.app.data.Platform
+import com.zuno.app.data.ProblemReport
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +34,8 @@ data class HomeState(
     val info: MediaInfo? = null,
     val error: String? = null,
     val errorNeedsSetup: Boolean = false,
+    /** The failure looks like something a ZUNO update could fix, so offer to report it. */
+    val canReport: Boolean = false,
     /** A page to open in ZUNO's browser, for sites that only answer real browsers. */
     val browserUrl: String? = null,
     val quality: String = "1080",
@@ -76,7 +79,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         if (_state.value.links.size > 1) { queueBatch(); return }
         val url = Platform.extractUrl(_state.value.input.trim())
         if (url == null) {
-            _state.update { it.copy(error = "That doesn't look like a link. Paste a full URL starting with https://", errorNeedsSetup = false) }
+            _state.update { it.copy(error = "That doesn't look like a link. Paste a full URL starting with https://", errorNeedsSetup = false, canReport = false) }
             return
         }
         job?.cancel()
@@ -90,10 +93,10 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: ExtractException) {
                 _state.update {
                     if (e.browserUrl != null) it.copy(loading = false, info = null, browserUrl = e.browserUrl)
-                    else it.copy(loading = false, info = null, error = e.message, errorNeedsSetup = e.needsSetup)
+                    else it.copy(loading = false, info = null, error = e.message, errorNeedsSetup = e.needsSetup, canReport = ProblemReport.worthIt(e))
                 }
             } catch (e: Exception) {
-                _state.update { it.copy(loading = false, info = null, error = describeError(e), errorNeedsSetup = false) }
+                _state.update { it.copy(loading = false, info = null, error = describeError(e), errorNeedsSetup = false, canReport = ProblemReport.worthIt(e)) }
             }
         }
     }
@@ -106,12 +109,12 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             _state.update { it.copy(browserUrl = null, info = info, error = null, selected = info.items.indices.toSet(), previewIndex = 0) }
         } catch (e: Exception) {
             val message = (e as? ExtractException)?.message ?: "Couldn't read this post. Check for a ZUNO update in Settings."
-            _state.update { it.copy(browserUrl = null, info = null, error = message, errorNeedsSetup = false) }
+            _state.update { it.copy(browserUrl = null, info = null, error = message, errorNeedsSetup = false, canReport = ProblemReport.worthIt(e)) }
         }
     }
 
     fun onBrowserError(message: String) =
-        _state.update { it.copy(browserUrl = null, info = null, error = message, errorNeedsSetup = false) }
+        _state.update { it.copy(browserUrl = null, info = null, error = message, errorNeedsSetup = false, canReport = true) }
 
     fun closeBrowser() = _state.update { it.copy(browserUrl = null) }
 

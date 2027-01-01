@@ -25,10 +25,12 @@ ZUNO is a small, fast Android app for saving videos, photos and audio from **Ins
 | 🎚️ **Preview and quality** | Watch before saving, pick Best/1080p/720p/480p/360p (or the exact sizes X offers), and choose items from carousels. |
 | 📋 **Several links at once** | Paste a list of links and ZUNO queues them all, up to three downloads at a time. |
 | 🎵 **Audio only** | Keep only a video's sound, saved as an `.m4a` in `Music/ZUNO`. Uses Android's built-in tools, so it adds nothing to the app size. |
-| 📥 **Background downloads** | Downloads keep going when you leave the app, with a progress notification, a **Cancel all** action and a "saved" summary. |
+| 📥 **Background downloads** | Downloads keep going when you leave the app, and carry on from the same place after the connection drops (on sites that allow it), with a progress notification, a **Cancel all** action and a "saved" summary. |
 | 💬 **WhatsApp Status** | Save statuses you've already viewed. WhatsApp and WhatsApp Business are separate and connected separately, read-only. |
 | 🔔 **Update check** | ZUNO checks GitHub Releases twice a day (you can turn it off), shows what's new, and downloads and installs the update. |
-| 🖼️ **Library** | Gallery grid and history list, with filters for videos, photos and audio. View, share, open with another app, copy the source link, or delete. |
+| ⚡ **Save link button** | Add it to Android's pull-down menu from Settings. Copy a link anywhere, tap the button, and ZUNO fetches the post. |
+| 🛟 **Report a problem** | When a save fails for a reason an update could fix, ZUNO fills in a GitHub issue for you to read and post. It sends nothing by itself. |
+| 🖼️ **Library** | Gallery grid and history list, with search and filters for videos, photos and audio. Press and hold to select several files, then share or delete them together. |
 | ✨ **Zuno the mascot** | A little 3D character who looks around, blinks, reacts to what you do, talks in speech bubbles, cheers when a save finishes, and spins right round if you tap it five times. |
 
 Files are saved to `Movies/ZUNO`, `Pictures/ZUNO` and `Music/ZUNO`. The app is about 2 MB and runs on Android 8.0 (API 26) and newer.
@@ -75,10 +77,12 @@ Requirements: JDK 17 and the Android SDK (platform 35, build-tools 35).
 # local.properties
 sdk.dir=C:/path/to/Android/sdk
 
-./gradlew assembleRelease     # app/build/outputs/apk/release/app-release.apk
-./gradlew assembleDebug       # app/build/outputs/apk/debug/app-debug.apk
-./gradlew testReleaseUnitTest # unit tests
+./gradlew assembleGithubRelease     # app/build/outputs/apk/github/release/app-github-release.apk
+./gradlew assembleGithubDebug       # app/build/outputs/apk/github/debug/app-github-debug.apk
+./gradlew testGithubReleaseUnitTest # unit tests
 ```
+
+There are two versions. `github` is the one on GitHub Releases. `fdroid` is for [F-Droid](https://f-droid.org): it has no built-in updater and uses its own app ID, `io.github.osamabinjannat.zuno`. Its store text is in `fastlane/`, and its build recipe is in `docs/fdroid/`.
 
 Release signing reads `keystore.properties` from the project root (git ignores it):
 
@@ -89,7 +93,7 @@ keyAlias=zuno
 keyPassword=…
 ```
 
-Without that file, release builds use the debug key.
+Without that file, release builds come out unsigned.
 
 ## Website
 

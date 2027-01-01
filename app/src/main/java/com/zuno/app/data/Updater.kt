@@ -60,6 +60,8 @@ class Updater(private val context: Context, private val http: OkHttpClient, priv
     }
 
     fun check(silent: Boolean = false) {
+        // Stores that deliver updates themselves get a build without this.
+        if (!BuildConfig.SELF_UPDATE) return
         if (job?.isActive == true) return
         job = scope.launch(Dispatchers.IO) {
             if (!silent) _state.value = UpdateState.Checking

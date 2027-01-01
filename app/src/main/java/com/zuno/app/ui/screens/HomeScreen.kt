@@ -148,6 +148,7 @@ import com.zuno.app.ui.components.ZCard
 import com.zuno.app.ui.components.openMedia
 import com.zuno.app.ui.components.rememberStorageGate
 import com.zuno.app.ui.components.remoteImage
+import com.zuno.app.ui.components.reportProblem
 import com.zuno.app.ui.components.toast
 import com.zuno.app.ui.theme.Z
 
@@ -377,6 +378,7 @@ fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -
                 Box(Modifier.padding(top = 16.dp)) { ErrorBanner(
                     lastError, s.errorNeedsSetup, onOpenSettings, showStatusLink = s.platform == Platform.WHATSAPP, onOpenStatus = onOpenStatus,
                     onRetry = vm::fetch.takeIf { Platform.extractUrl(s.input) != null },
+                    onReport = Platform.extractUrl(s.input)?.takeIf { s.canReport }?.let { link -> { ctx.reportProblem(link, lastError) } },
                 ) }
             }
 
@@ -417,6 +419,7 @@ fun HomeScreen(vm: HomeViewModel, onOpenSettings: () -> Unit, onOpenStatus: () -
                     onShare = { t.resultUri?.let { ctx.shareMedia(it, t.mime ?: "*/*") } },
                     onRetry = { storageGate { vm.retry(t.id) } },
                     onDismiss = { vm.dismiss(t.id) },
+                    onReport = { ctx.reportProblem(t.sourceUrl, t.error.orEmpty()) }.takeIf { t.canReport },
                     modifier = Modifier.animateItem(),
                 )
             }
@@ -724,7 +727,7 @@ private val STRIP_ALL = listOf(
 )
 
 @Composable
-private fun ErrorBanner(message: String, needsSetup: Boolean, onOpenSettings: () -> Unit, showStatusLink: Boolean, onOpenStatus: () -> Unit, onRetry: (() -> Unit)?) {
+private fun ErrorBanner(message: String, needsSetup: Boolean, onOpenSettings: () -> Unit, showStatusLink: Boolean, onOpenStatus: () -> Unit, onRetry: (() -> Unit)?, onReport: (() -> Unit)?) {
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = Z.Error.copy(alpha = 0.08f),
@@ -742,7 +745,10 @@ private fun ErrorBanner(message: String, needsSetup: Boolean, onOpenSettings: ()
             } else if (showStatusLink) {
                 TextButton(onClick = onOpenStatus, modifier = Modifier.align(Alignment.End)) { Text("Go to Status", color = Z.Pink) }
             } else if (onRetry != null) {
-                TextButton(onClick = onRetry, modifier = Modifier.align(Alignment.End)) { Text("Try again", color = Z.Pink) }
+                Row(Modifier.align(Alignment.End)) {
+                    if (onReport != null) TextButton(onClick = onReport) { Text("Report a problem", color = Z.TextDim) }
+                    TextButton(onClick = onRetry) { Text("Try again", color = Z.Pink) }
+                }
             }
         }
     }

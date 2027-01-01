@@ -1,0 +1,29 @@
+# ZUNO's recipe for F-Droid. It belongs in https://gitlab.com/fdroid/fdroiddata under metadata/.
+AntiFeatures:
+  NonFreeNet:
+    en-US: Saves posts from Instagram, TikTok, X, Facebook, Pinterest and WhatsApp.
+Categories:
+  - Internet
+  - Multimedia
+License: MIT
+WebSite: https://osamabinjannat.github.io/zuno/
+SourceCode: https://github.com/osamabinjannat/zuno
+IssueTracker: https://github.com/osamabinjannat/zuno/issues
+
+AutoName: ZUNO
+
+RepoType: git
+Repo: https://github.com/osamabinjannat/zuno.git
+
+Builds:
+  - versionName: 1.8.0
+    versionCode: 21
+    commit: v1.8.0
+    subdir: app
+    gradle:
+      - fdroid
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 1.8.0
+CurrentVersionCode: 21

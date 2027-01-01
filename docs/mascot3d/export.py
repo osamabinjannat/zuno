@@ -12,6 +12,7 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parents[2]
 RES = ROOT / "app/src/main/res"
 ASSETS = ROOT / "docs/assets"
+STORE_ICON = ROOT / "fastlane/metadata/android/en-US/images/icon.png"
 frames, big, web = map(Path, sys.argv[1:4])
 
 
@@ -75,3 +76,4 @@ webp(load(web / "excited_2.png", 640), ASSETS / "mascot-excited.webp", 82)
 webp(load(big / "wave.png", 640), ASSETS / "mascot-wave.webp", 82)
 webp(tile(256), ASSETS / "logo.webp", 85)
 tile(192).save(ASSETS / "favicon.png", optimize=True)
+tile(512).save(STORE_ICON, optimize=True)
